@@ -19,7 +19,7 @@ Airflow container: API + scheduler + DAG processor + triggerer
 PostgreSQL 17 + pgvector container: airflow database + radiofrance database
 ```
 
-The Airflow version matches `airflow/requirements.txt`: 3.3.2 with Python 3.14.
+The Airflow version matches the `airflow` group in `pyproject.toml`: 3.3.2 with Python 3.14.
 We use its documented `standalone` command for development. It initializes
 the metadata schema and generates a login automatically, so there is no separate
 migration service or manual database setup. `LocalExecutor` runs tasks as processes
@@ -325,8 +325,8 @@ parent cancellation does not cancel the child.
 Offline checks:
 
 ```bash
-venv/airflow/bin/python -m unittest airflow/test/test_pipeline.py
-venv/airflow/bin/pyright
+uv run --locked --group test python -m unittest airflow/test/test_pipeline.py
+uv run --locked --group test pyright
 ```
 
 These verify ordering, failure/wait settings and rendered artifact handoffs. A

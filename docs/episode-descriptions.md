@@ -41,11 +41,11 @@ same vector. Transcript tables and search results are unaffected.
 
 ## Run locally
 
-Use the existing model environment, with the shared package and DB client installed:
+Synchronize the model and database groups in the separate model environment:
 
 ```bash
-venv/radiofrance/bin/python -m pip install --no-deps -e .
-venv/radiofrance/bin/python -m pip install -r database/requirements.txt
+UV_PROJECT_ENVIRONMENT=venv/radiofrance \
+  uv sync --locked --no-default-groups --group embedding --group database
 ```
 
 It also needs the project's embedding dependencies and pinned model in the standard
@@ -54,13 +54,19 @@ variables (`PGHOST=127.0.0.1`, `PGPORT=55432`, `PGUSER=radiofrance`,
 `PGDATABASE=radiofrance` and a private password source). Do not put passwords in Git.
 
 ```bash
-venv/radiofrance/bin/python -m radiofrance.jobs.episode_descriptions export \
+UV_PROJECT_ENVIRONMENT=venv/radiofrance \
+  uv run --locked --no-default-groups --group embedding --group database \
+  python -m radiofrance.jobs.episode_descriptions export \
   --limit 50 --output data/episode-descriptions/sample-050/selection.json
-venv/radiofrance/bin/python -m radiofrance.jobs.episode_descriptions embed \
+UV_PROJECT_ENVIRONMENT=venv/radiofrance \
+  uv run --locked --no-default-groups --group embedding --group database \
+  python -m radiofrance.jobs.episode_descriptions embed \
   --selection data/episode-descriptions/sample-050/selection.json \
   --output-dir data/episode-descriptions/sample-050/embeddings \
   --batch-size 4 --threads 4
-venv/radiofrance/bin/python -m radiofrance.jobs.episode_descriptions load \
+UV_PROJECT_ENVIRONMENT=venv/radiofrance \
+  uv run --locked --no-default-groups --group embedding --group database \
+  python -m radiofrance.jobs.episode_descriptions load \
   --input-dir data/episode-descriptions/sample-050/embeddings
 ```
 
@@ -80,7 +86,7 @@ transcript embeddings retain their own model configuration.
 
 Tests cover prompts, FP32 matrix shape, interrupted-run resume, corrupt files,
 blank/duplicate metadata, stale exports, conflicting vectors and changed-source
-updates. Run `venv/airflow/bin/pyright` and `bash ci/run-tests`.
+updates. Run `uv run --locked --group test pyright` and `bash ci/run-tests`.
 
 This is an explicit CLI stage, separate from the transcript Airflow pipeline.
 

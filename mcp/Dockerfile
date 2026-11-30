@@ -1,17 +1,17 @@
 FROM python:3.14-slim-trixie
+COPY --from=ghcr.io/astral-sh/uv:0.13.9 /uv /usr/local/bin/uv
+ENV UV_PYTHON_DOWNLOADS=never UV_LINK_MODE=copy UV_NO_CACHE=1
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 HF_HUB_OFFLINE=1 \
     TRANSFORMERS_OFFLINE=1 HF_HUB_CACHE=/models RF_MCP_HOST=0.0.0.0 \
     TOKENIZERS_PARALLELISM=false HF_HUB_DISABLE_TELEMETRY=1 \
     OMP_NUM_THREADS=4 MKL_NUM_THREADS=4
 WORKDIR /app
-COPY embedding/requirements.txt /tmp/embedding-requirements.txt
-COPY mcp/requirements.txt /tmp/mcp-requirements.txt
-RUN pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.14.0+cpu torchvision==0.29.1+cpu \
-    && pip install --no-cache-dir -r /tmp/embedding-requirements.txt -r /tmp/mcp-requirements.txt && pip check
-COPY pyproject.toml ./
-COPY src/ ./src/
-COPY database/sql/ ./database/sql/
-RUN pip install --no-cache-dir --no-deps . && useradd --uid 10001 --create-home mcp
+ENV PATH="/app/.venv/bin:${PATH}"
+COPY pyproject.toml uv.lock /app/
+COPY src /app/src
+COPY database/sql /app/database/sql
+RUN uv sync --locked --no-default-groups --group mcp --no-editable
+RUN useradd --uid 10001 --create-home mcp
 COPY mcp/server.py mcp/retrieval.py ./mcp/
 COPY mcp/sql/ ./mcp/sql/
 USER mcp

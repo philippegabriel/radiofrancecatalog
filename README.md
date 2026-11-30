@@ -7,6 +7,13 @@
 * https://www.radiofrance.fr/franceculture/podcasts/les-pieds-sur-terre
 * https://www.radiofrance.fr/franceculture/podcasts/le-cours-de-l-histoire
 * https://www.radiofrance.fr/franceculture/podcasts/mecaniques-du-journalisme
+## Python dependencies and commands
+
+The project uses [uv](https://docs.astral.sh/uv/) with `pyproject.toml`, a committed
+`uv.lock`, and separate groups for Airflow, CPU embeddings and MCP. Start with
+`uv sync --locked --group test`; see [dependency setup and commands](docs/dependencies.md)
+for local development, command entry points, CI and containers.
+
 ## Workflow
 
 Start the [Airflow Compose setup](airflow/DEPLOYMENT.md) to run Airflow

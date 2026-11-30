@@ -180,7 +180,7 @@ images and Airflow after upgrading the code, then recreate Airflow with Compose.
 ## Loader tests
 
 ```bash
-venv/airflow/bin/pyright
+uv run --locked --group test pyright
 bash ci/run-tests
 ```
 

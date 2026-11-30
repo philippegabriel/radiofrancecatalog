@@ -12,16 +12,16 @@
     "venv",
     "data",
     "transcripts",
-    "**/__pycache__"
+    "**/__pycache__",
+    ".venv"
   ],
   "pythonVersion": "3.14",
   "typeCheckingMode": "basic",
-  "venvPath": "venv",
-  "venv": "airflow",
+  "venvPath": ".",
+  "venv": ".venv",
   "extraPaths": [
     "src",
     "airflow/dags",
-    "venv/radiofrance/lib/python3.14/site-packages",
     "mcp",
     "venv/mcp/lib/python3.14/site-packages"
   ]

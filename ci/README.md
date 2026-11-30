@@ -5,30 +5,28 @@ and pull request, with an optional manual trigger. It has two independent jobs:
 
 | Job | Checks |
 | --- | --- |
-| Analysis | Pyright, Compose configuration, shell syntax and imports of all six maintained DAGs |
+| Analysis | Pyright, Compose configuration, shell syntax and imports of all eight maintained DAGs |
 | Tests | Download/chunk/embedding job tests, database tests and Airflow tests |
 
 Both jobs use Python 3.14 on Ubuntu 24.04. GitHub actions are pinned to release
-commit SHAs, pip downloads are cached, repository permissions are read-only and
+commit SHAs, uv downloads are cached, repository permissions are read-only and
 checkout credentials are not persisted. New commits cancel older in-progress
 runs for the same Git ref. There are no branch or path filters.
 
 ## Dependencies and test data
 
-`requirements.txt` reuses the pinned Airflow and download requirements plus
-Pyright. The test job installs no embedding runtime. Tests use deterministic
-vectors and temporary transcript/catalogue fixtures; they need no Radio France
-API key, Hugging Face token, model download or existing artifact directories.
-The optional representative-sample test is skipped because generated sample data
-is not committed. Model inference and the complete live pipeline belong to the
-separate integration workflow described below.
+`pyproject.toml` defines the stage groups; `uv.lock` pins every resolved dependency.
+The workflow installs uv 0.13.9, runs `uv lock --check`, and synchronizes the test
+profile into `.venv` and the MCP-test profile into `venv/mcp`. Airflow and MCP use
+separate environments because their `uvicorn` pins differ. Pyright uses both paths.
+See [dependency management](../docs/dependencies.md) for the full group layout.
 
-The analysis job installs CPU PyTorch and the existing embedding requirements
-in `venv/radiofrance`, separately from `venv/airflow`. This matches the fallback
-package path in `pyrightconfig.json`, letting Pyright resolve SentenceTransformers
-and numpy imports in the older root embedding scripts without mixing Airflow and
-model dependencies. Installing these libraries does not load/download a model.
-Hugging Face and Transformers offline modes are enabled for both jobs.
+No embedding runtime is needed by analysis or unit tests: model libraries are
+loaded dynamically, and tests use deterministic vectors and temporary fixtures.
+No API key, Hugging Face token or model download is required. The optional
+representative-sample test is skipped because generated sample data is not
+committed. Live model inference belongs to the manual integration workflow.
+Hugging Face and Transformers offline modes are enabled for both validation jobs.
 
 PostgreSQL 17 and pgvector are installed from PGDG in the test runner, following
 the [pgvector GitHub Actions guidance](https://github.com/pgvector/setup-pgvector#ubuntu).
@@ -46,11 +44,11 @@ Radio France calls and do not contact an embedding server.
 
 ## Run checks on a configured checkout
 
-With the project's existing environments and PostgreSQL/pgvector installed:
+With uv and PostgreSQL/pgvector installed:
 
 ```bash
-venv/airflow/bin/pyright
-venv/airflow/bin/python ci/check_dags.py
+uv run --locked --group test pyright
+uv run --locked --group test python ci/check_dags.py
 bash ci/run-tests
 AIRFLOW_UI_PASSWORD=ci-only-password docker compose --profile jobs config --quiet
 ```
@@ -120,13 +118,11 @@ the full Docker run; observe the first GitHub run for that.
 Processing code lives in `src/radiofrance`. Callable commands remain at package
 level or under `jobs/`; shared modules without a `main()` live in `libs/`
 (`catalogue`, `download_state`, `types`, `episode_selection`, `transcript_json`).
-From the repository root, install it
-into a development environment with `venv/airflow/bin/python -m pip install -e .`.
-Stage-specific dependencies remain in their existing requirements files; package
-installation alone does not install Airflow, PyTorch or model libraries. CI's
-requirements install this package in editable mode. Containers install a regular
-copy, including SQL resources maintained in `database/sql`. `download_state.sql`
-reads the committed per-show cutoff; download runs publish JSON metadata deltas.
+From the repository root, `uv sync --locked --group test` installs it in editable
+mode for development. Stage dependencies are groups in `pyproject.toml`; `uv.lock`
+pins their resolutions. Containers install a regular copy with SQL resources
+from `database/sql`. The download stage reads the committed per-show cutoff and
+writes shared metadata plus a run manifest. See [dependency setup](../docs/dependencies.md).
 
 The job entry points are `python -m radiofrance.jobs.download`, `.chunk`,
 `.embedding` and `.database` (use the full module name for each). The standalone

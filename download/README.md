@@ -85,7 +85,7 @@ address is 127.0.0.1:55432. For a container use the Compose network and hostname
 ```bash
 export PGHOST=127.0.0.1 PGPORT=55432 PGUSER=radiofrance PGDATABASE=radiofrance
 read -rsp 'Database password: ' PGPASSWORD; export PGPASSWORD
-venv/airflow/bin/python -m radiofrance.jobs.download \
+uv run --locked --group test python -m radiofrance.jobs.download \
   --show mecaniques-du-journalisme \
   --api-key-file .OpenAPIKey \
   --data-root data \
@@ -107,7 +107,7 @@ its fresh disposable database and no catalogue CSV files.
 ## Validation
 
 ```bash
-venv/airflow/bin/pyright
+uv run --locked --group test pyright
 bash ci/run-tests
 ```
 

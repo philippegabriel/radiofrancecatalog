@@ -103,8 +103,8 @@ Existing custom model directories are left untouched.
 ## Checks
 
 ```bash
-venv/airflow/bin/python -m unittest tests.test_embedding_job airflow/test/test_embedding.py
-venv/airflow/bin/pyright
+uv run --locked --group test python -m unittest tests.test_embedding_job airflow/test/test_embedding.py
+uv run --locked --group test pyright
 ```
 
 Offline tests cover publication, provenance, invalid vectors and both repository

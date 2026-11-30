@@ -166,10 +166,9 @@ access, tool schemas and a single shared server lifespan. No production data is
 changed and no model weights are required.
 
 ```bash
-python3 -m venv venv/mcp
-venv/mcp/bin/pip install -r mcp/requirements-test.txt
+UV_PROJECT_ENVIRONMENT=venv/mcp uv sync --locked --no-default-groups --group mcp-test
 bash mcp/test/run-tests
-venv/airflow/bin/pyright
+uv run --locked --group test pyright
 ```
 
 PostgreSQL and pgvector development/test prerequisites are the same as

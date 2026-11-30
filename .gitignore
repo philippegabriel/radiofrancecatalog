@@ -46,3 +46,6 @@ __pycache__/
 
 # Generated corpora, exports and retained older run outputs
 /data/
+
+# uv project environment
+/.venv/

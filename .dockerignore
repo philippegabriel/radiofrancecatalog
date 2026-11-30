@@ -1,12 +1,12 @@
 # Explicit allowlist: credentials and data never enter the build context.
 **
 !pyproject.toml
+!uv.lock
 !src/
 !src/**
 src/**/__pycache__/**
 !download/
 !download/Dockerfile
-!download/requirements.txt
 !chunking/
 !chunking/Dockerfile
 !embedding/
@@ -14,7 +14,6 @@ src/**/__pycache__/**
 !embedding/requirements.txt
 !database/
 !database/Dockerfile
-!database/requirements.txt
 !database/sql/
 !database/sql/*.sql
 !database/sql/__init__.py
@@ -24,7 +23,6 @@ src/**/__pycache__/**
 
 !mcp/
 !mcp/Dockerfile
-!mcp/requirements.txt
 !mcp/server.py
 !mcp/retrieval.py
 !mcp/sql/

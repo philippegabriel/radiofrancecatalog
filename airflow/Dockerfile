@@ -1,12 +1,14 @@
 FROM apache/airflow:3.3.2-python3.14
-RUN pip install --no-cache-dir \
-    "apache-airflow==3.3.2" "apache-airflow-providers-docker==4.5.9" "numpy==2.5.3" \
-    --constraint https://raw.githubusercontent.com/apache/airflow/constraints-3.3.2/constraints-3.14.txt
+COPY --from=ghcr.io/astral-sh/uv:0.13.9 /uv /usr/local/bin/uv
 COPY airflow/ui_auth.py /opt/airflow-bootstrap/ui_auth.py
 USER root
 RUN mkdir -p /opt/radiofrance-package && chown airflow:root /opt/radiofrance-package
 USER airflow
-COPY --chown=airflow:root pyproject.toml /opt/radiofrance-package/
-COPY --chown=airflow:root src /opt/radiofrance-package/src
-COPY --chown=airflow:root database/sql /opt/radiofrance-package/database/sql
-RUN pip install --no-cache-dir --no-deps /opt/radiofrance-package
+WORKDIR /opt/radiofrance-package
+ENV UV_PYTHON_DOWNLOADS=never UV_LINK_MODE=copy UV_NO_CACHE=1 \
+    PATH="/opt/radiofrance-package/.venv/bin:${PATH}"
+COPY --chown=airflow:root pyproject.toml uv.lock ./
+COPY --chown=airflow:root src ./src
+COPY --chown=airflow:root database/sql ./database/sql
+# Isolate the locked application environment from the base image's user-site packages.
+RUN uv sync --locked --no-default-groups --group airflow --no-editable

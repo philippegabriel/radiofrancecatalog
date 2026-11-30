@@ -16,7 +16,7 @@ inventory:
 
 # Override with make query QUERY="your question" QUERY_PYTHON=/path/to/python.
 QUERY ?= général de Gaulle pendant la guerre
-QUERY_PYTHON ?= venv/radiofrance/bin/python
+QUERY_PYTHON ?= UV_PROJECT_ENVIRONMENT=venv/radiofrance uv run --locked --no-default-groups --group embedding python
 QUERY_DESCRIPTIONS ?= false
 query-descriptions: QUERY_DESCRIPTIONS = true
 query query-descriptions:

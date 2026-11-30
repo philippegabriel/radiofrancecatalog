@@ -37,8 +37,8 @@ ten fixed episodes through the complete containerized pipeline.
 ## Checks
 
 ```bash
-venv/airflow/bin/pyright
-venv/airflow/bin/python -m unittest discover -s airflow/test -p 'test_*.py'
+uv run --locked --group test pyright
+uv run --locked --group test python -m unittest discover -s airflow/test -p 'test_*.py'
 ```
 
 See the [deployment architecture](../docs/deployment-architecture.md),

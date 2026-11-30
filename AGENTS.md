@@ -3,9 +3,10 @@
 After every set of edits to Python files, run Pyright from the project root:
 
 ```bash
-venv/airflow/bin/pyright
+uv run --locked --group test pyright
 ```
 
+Set up the separate test and MCP environments as described in `docs/dependencies.md`.
 Resolve reported errors before declaring the work complete. If the check cannot
 run, report the blocker and do not claim that type checking passed.
 
