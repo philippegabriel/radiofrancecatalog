@@ -9,9 +9,9 @@ queries. No Airflow process is required. The existing Make targets still work.
 ## Tools
 
 - `search_podcasts(query, source="both", show=None, date_from=None,
-  date_to=None, limit=10)`: search transcripts, episode descriptions, or both. `show`
+  date_to=None, limit=10, rerank=False)`: search transcripts, episode descriptions, or both. `show`
   is an exact programme slug; dates are inclusive UTC publication dates in
-  `YYYY-MM-DD` format. Returns at most 20 distinct matches, source links,
+  `YYYY-MM-DD` format. Returns 1–50 distinct matches as selected by `limit` (default 10), source links,
   snippets, similarity scores and stable transcript passage identities.
 - `get_passage(episode_id, strategy_id, chunk_no, context_segments=0)`: retrieve
   the full chunk and optionally up to five adjacent transcript segments on each
@@ -53,6 +53,55 @@ original broadcast dates. Missing URLs are returned as stored, never invented.
 MCP adapter. SQL stays in `sql/`, uses bound parameters, and resolves compatible
 embedding configurations rather than hardcoding database model IDs. Exact
 pgvector search is retained. Each database request has a 60-second timeout.
+
+## Optional reranking
+
+`rerank=True` scores the top 50 candidates with the pinned
+`Qwen/Qwen3-Reranker-0.6B` revision
+`e61197ed45024b0ed8a2d74b80b4d909f1255473`, then returns `limit` results (1–50).
+It works for both mixed and single-source searches. Normal search remains the
+default; the assistant should enable reranking only when explicitly requested.
+The baseline source scores and passage identities are preserved. Reranked hits add
+`rerank_score` (raw logit difference, not probability) and `original_rank`.
+
+The model reads titles and returned evidence snippets, not complete transcripts.
+It runs CPU FP32 with batch size one. The first reranked call loads it offline;
+subsequent calls reuse it. Scoring is serialized and reports each completed
+candidate. On the laptop experiment, scoring 50 candidates added about two minutes;
+quality gains were mixed. Empty searches skip model loading.
+
+Before using this option, download the model on the host:
+
+```bash
+uv run --locked --no-default-groups --group model-download hf download Qwen/Qwen3-Reranker-0.6B --revision e61197ed45024b0ed8a2d74b80b4d909f1255473
+```
+
+The same host cache is mounted read-only into MCP. Missing weights cause a clear
+error; normal search continues to work without Qwen. The loaded reranker remains
+in memory until the service stops. To provide headroom for both models, set
+`RF_MCP_MEMORY_LIMIT=6g` in `.env` before restarting. The default stays 4 GiB for
+normal search. Use a client tool timeout of at least 300 seconds for reranked
+calls; the original 120-second setting can expire before scoring finishes.
+
+Examples: `search_podcasts(query="…", limit=30)` or
+`search_podcasts(query="…", limit=15, rerank=True)`.
+
+### Upgrade an existing installation
+
+The model downloaded for the experiment is already cached on this laptop. In
+`.env`, add or update `RF_MCP_MEMORY_LIMIT=6g`. In the existing MCP client
+configuration, change `tool_timeout_sec` to `300`. Then, from the repository root:
+
+```bash
+sudo docker compose --profile mcp build mcp
+sudo systemctl restart radiofrance-mcp
+sudo docker compose --profile mcp ps mcp
+```
+
+Reconnect or restart the desktop client to refresh its tool schema and timeout.
+There is no need to rerun `mcp/configure` or `mcp/install-service` for this upgrade.
+Try asking: “Search for de Gaulle and Churchill during 1940–1943, use reranking,
+and return 15 results.”
 
 ## Progress during tool calls
 
@@ -124,7 +173,7 @@ The oneshot systemd unit records the requested start/stop state; use Compose
 `ps` and container logs to diagnose a later container failure.
 
 The MCP Compose profile keeps normal pipeline startup unchanged. The server has
-a 4 GiB memory limit and one worker to avoid duplicating the model. Default query
+a default 4 GiB memory limit (`RF_MCP_MEMORY_LIMIT`) and one worker to avoid duplicating the model. Default query
 threads: 4 (`RF_MCP_THREADS`). Allow roughly 2–3 GiB for the loaded model plus the
 existing database. `/health` becomes available after model loading and the initial
 database access check; it is an HTTP readiness probe, not a periodic database
@@ -144,7 +193,7 @@ in `~/.codex/config.toml` is:
 [mcp_servers.radiofrance-mcp]
 url = "http://127.0.0.1:8083/mcp"
 startup_timeout_sec = 30
-tool_timeout_sec = 120
+tool_timeout_sec = 300
 required = false
 ```
 

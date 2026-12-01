@@ -27,6 +27,8 @@ class ProtocolTests(unittest.IsolatedAsyncioTestCase):
             self.assertNotIn('ctx', tool.input_schema.get('properties', {}))
             if tool.name == 'search_podcasts':
                 self.assertEqual(tool.input_schema['properties']['source']['default'], 'both')
+                self.assertFalse(tool.input_schema['properties']['rerank']['default'])
+                self.assertEqual(tool.input_schema['properties']['limit']['default'], 10)
             self.assertIsNotNone(tool.annotations)
             if tool.annotations:
                 self.assertTrue(tool.annotations.read_only_hint)

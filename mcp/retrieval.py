@@ -3,6 +3,7 @@ from collections.abc import Callable, Mapping
 from contextlib import closing
 from datetime import date, timedelta
 import json
+import math
 from pathlib import Path
 from threading import Lock
 from typing import Literal, NotRequired, Protocol, TypedDict, cast
@@ -47,6 +48,13 @@ class Encoder(Protocol):
         ...
 
 
+class Reranker(Protocol):
+    def score(self, query: str, documents: list[str],
+              progress: Callable[[int], None]) -> list[float]:
+        """Return one relevance score per document and report completed candidates."""
+        ...
+
+
 class CorpusHit(TypedDict):
     episode_id: str
     show: str
@@ -68,6 +76,8 @@ class Evidence(CorpusHit):
 
 
 class SearchHit(TypedDict):
+    rerank_score: NotRequired[float]
+    original_rank: NotRequired[int]
     episode_id: str
     show: str
     title: str | None
@@ -124,6 +134,8 @@ def combine_hits(ranked: list[tuple[Corpus, list[CorpusHit]]], limit: int,
 
 
 class SearchResult(TypedDict):
+    reranked: NotRequired[bool]
+    reranker: NotRequired[str]
     source: Source
     model: str
     revision: str
@@ -166,8 +178,9 @@ class Episode(TypedDict):
 class Retrieval:
     """Keep one encoder in memory; open short, read-only transactions per request."""
 
-    def __init__(self, encoder: Encoder, dsn: str = '') -> None:
+    def __init__(self, encoder: Encoder, dsn: str = '', *, reranker: Reranker | None = None) -> None:
         self.encoder = encoder
+        self.reranker = reranker
         self.dsn = dsn
         self.lock = Lock()
 
@@ -187,9 +200,10 @@ class Retrieval:
 
     def search(self, query: str, source: Source = 'both', show: str | None = None,
                date_from: str | None = None, date_to: str | None = None,
-               limit: int = 10, *, progress: Progress | None = None) -> SearchResult:
+               limit: int = 10, *, rerank: bool = False, progress: Progress | None = None) -> SearchResult:
         """Encode once, search selected corpora and report completed stages if requested.
 
+        Optional reranking scores the top 50 fused candidates before limiting results.
         The optional synchronous callback receives increasing stage counts, the
         total stage count and a message. It runs before expensive operations so
         protocol adapters can publish updates while inference or SQL is running.
@@ -198,14 +212,16 @@ class Retrieval:
             raise ValueError('source must be transcripts, descriptions or both')
         if not query.strip() or len(query) > 4000:
             raise ValueError('query must contain 1–4000 characters')
-        if not 1 <= limit <= 20:
-            raise ValueError('limit must be between 1 and 20')
+        if not 1 <= limit <= 50:
+            raise ValueError('limit must be between 1 and 50')
+        if rerank and self.reranker is None:
+            raise ValueError('Optional reranking is not configured')
         start = date.fromisoformat(date_from) if date_from else None
         end = date.fromisoformat(date_to) if date_to else None
         if start and end and start > end:
             raise ValueError('date_from must not follow date_to')
         corpora: list[Corpus] = ['transcripts', 'descriptions'] if source == 'both' else [source]
-        total = len(corpora) + 2
+        total = len(corpora) + (53 if rerank else 2)
 
         def report(step: int, message: str) -> None:
             """Publish a stage boundary without coupling retrieval to MCP."""
@@ -232,15 +248,38 @@ class Retrieval:
                 'vector': json.dumps(vector), 'configuration': json.dumps(configuration),
                 'show': show, 'date_from': start,
                 'date_until': end + timedelta(days=1) if end else None,
-                'limit': max(50, limit * 5) if source == 'both' else limit,
+                'limit': (50 if rerank else max(50, limit * 5)) if source == 'both' else (50 if rerank else limit),
             }
             ranked.append((corpus, cast(list[CorpusHit], self.rows(corpus + '.sql', parameters))))
         report(len(corpora) + 1, 'Merging and ranking the matching episodes.'
                if source == 'both' else 'Preparing the matching episodes.')
-        hits = combine_hits(ranked, limit, mixed=source == 'both')
+        hits = combine_hits(ranked, 50 if rerank else limit, mixed=source == 'both')
+        if rerank:
+            report(len(corpora) + 2, 'Preparing optional Qwen reranker; waiting if busy. CPU scoring may take several minutes.')
+            documents = [f"Title: {hit['title'] or ''}\n" + '\n'.join(
+                f"{entry['source']}: {entry['text']}" for entry in hit['evidence']) for hit in hits]
+
+            def scored(count: int) -> None:
+                """Publish completed candidate counts during optional model scoring."""
+                report(len(corpora) + 2 + count, f'Reranked {count}/{len(hits)} candidates.')
+
+            if hits:
+                assert self.reranker is not None
+                scores = self.reranker.score(query.strip(), documents, scored)
+                if len(scores) != len(hits) or any(not math.isfinite(score) for score in scores):
+                    raise ValueError('Reranker returned invalid scores')
+                for rank, (hit, score) in enumerate(zip(hits, scores), 1):
+                    hit['rerank_score'] = score
+                    hit['original_rank'] = rank
+                hits.sort(key=lambda hit: -hit.get('rerank_score', 0.0))
+            hits = hits[:limit]
         report(total, f'Search complete: {len(hits)} matching episodes returned.')
-        return {'source': source, 'model': MODEL_ID, 'revision': MODEL_REVISION,
+        result: SearchResult = {'source': source, 'model': MODEL_ID, 'revision': MODEL_REVISION,
                 'dimensions': DIMENSIONS, 'results': hits}
+        if rerank:
+            result['reranked'] = True
+            result['reranker'] = 'Qwen/Qwen3-Reranker-0.6B'
+        return result
 
     def episode(self, episode_id: str) -> Episode:
         """Fetch catalogue metadata by the external episode ID returned by search."""

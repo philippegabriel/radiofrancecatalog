@@ -12,7 +12,7 @@ COPY src /app/src
 COPY database/sql /app/database/sql
 RUN uv sync --locked --no-default-groups --group mcp --no-editable
 RUN useradd --uid 10001 --create-home mcp
-COPY mcp/server.py mcp/retrieval.py ./mcp/
+COPY mcp/server.py mcp/retrieval.py mcp/reranking.py ./mcp/
 COPY mcp/sql/ ./mcp/sql/
 USER mcp
 EXPOSE 8000

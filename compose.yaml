@@ -74,7 +74,7 @@ services:
     init: true
     read_only: true
     tmpfs: [/tmp]
-    mem_limit: 4g
+    mem_limit: ${RF_MCP_MEMORY_LIMIT:-4g}
     stop_grace_period: 30s
     restart: "no"
 

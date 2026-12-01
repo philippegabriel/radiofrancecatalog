@@ -25,5 +25,6 @@ src/**/__pycache__/**
 !mcp/Dockerfile
 !mcp/server.py
 !mcp/retrieval.py
+!mcp/reranking.py
 !mcp/sql/
 !mcp/sql/*.sql

@@ -6,6 +6,7 @@ import sys
 import unittest
 from unittest.mock import Mock
 from typing import cast
+from collections.abc import Callable
 
 import psycopg2
 from psycopg2.extensions import make_dsn
@@ -19,7 +20,7 @@ class ValidationTests(unittest.TestCase):
     def test_invalid_requests_do_not_encode(self) -> None:
         encoder = Mock()
         retrieval = Retrieval(encoder)
-        for call in (lambda: retrieval.search(''), lambda: retrieval.search('x', limit=21),
+        for call in (lambda: retrieval.search(''), lambda: retrieval.search('x', limit=51),
                      lambda: retrieval.search('x', date_from='2026-02-30'),
                      lambda: retrieval.search('x', date_from='2026-02-02', date_to='2026-01-01')):
             with self.assertRaises(ValueError):
@@ -50,6 +51,53 @@ class ValidationTests(unittest.TestCase):
             retrieval.search('test', progress=report)
         self.assertEqual([step for step, _, _ in updates], [0, 1])
         self.assertFalse(any('complete' in message for _, _, message in updates))
+
+
+    def test_optional_rerank_limits_after_scoring_and_default_skips_it(self) -> None:
+        """Score all candidates before limiting; preserve identity and raw source scores."""
+        encoder = Mock()
+        encoder.encode_formatted.return_value = [[1.0] + [0.0] * 255]
+        reranker = Mock()
+        def score(query: str, documents: list[str], progress: Callable[[int], None]) -> list[float]:
+            """Simulate real per-candidate notifications without loading model weights."""
+            for count in range(1, len(documents) + 1):
+                progress(count)
+            return [0.1, 0.9]
+
+        reranker.score.side_effect = score
+        retrieval = Retrieval(encoder, reranker=reranker)
+        helper = FusionTests()
+        retrieval.rows = Mock(return_value=[helper.hit('a', 'A'), helper.hit('b', 'B')])
+        baseline = retrieval.search('test', source='descriptions', limit=1)
+        self.assertEqual(baseline['results'][0]['episode_id'], 'a')
+        reranker.score.assert_not_called()
+        updates: list[int] = []
+        result = retrieval.search('test', source='descriptions', limit=1, rerank=True,
+            progress=lambda step, total, message: updates.append(step))
+        self.assertEqual(updates, sorted(set(updates)))
+        self.assertEqual(len(updates), 7)
+        self.assertEqual(result['results'][0]['episode_id'], 'b')
+        self.assertEqual(result['results'][0].get('original_rank'), 2)
+        self.assertEqual(result['results'][0]['similarity'], .99)
+        self.assertEqual(len(reranker.score.call_args.args[1]), 2)
+        self.assertEqual(retrieval.rows.call_args.args[1]['limit'], 50)
+        self.assertTrue(result.get('reranked'))
+        self.assertEqual(len(retrieval.search('test', limit=50)['results']), 2)
+
+    def test_rerank_rejects_bad_scores_and_skips_empty_candidates(self) -> None:
+        """Never claim a successful ranking for missing or nonfinite model outputs."""
+        encoder = Mock()
+        encoder.encode_formatted.return_value = [[1.0] + [0.0] * 255]
+        reranker = Mock()
+        retrieval = Retrieval(encoder, reranker=reranker)
+        retrieval.rows = Mock(return_value=[])
+        self.assertEqual(retrieval.search('test', rerank=True)['results'], [])
+        reranker.score.assert_not_called()
+        retrieval.rows.return_value = [FusionTests().hit('a', 'A')]
+        for scores in ([], [float('nan')]):
+            reranker.score.return_value = scores
+            with self.assertRaisesRegex(ValueError, 'invalid scores'):
+                retrieval.search('test', source='descriptions', rerank=True)
 
 
 class FusionTests(unittest.TestCase):
