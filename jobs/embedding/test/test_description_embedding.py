@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch
 
 from embedding import description_embedding as job
-from tests.test_download_job import episode
+from jobs.download.test.test_download_job import episode
 
 
 def source(root: Path) -> Path:
@@ -51,7 +51,7 @@ class DescriptionEmbeddingTests(unittest.TestCase):
             rows = json.loads((manifest.parent / 'episodes.json').read_text())
             rows[0]['description'] = 'Changed description'
             (manifest.parent / 'episodes.json').write_text(json.dumps(rows))
-            with patch('tests.test_description_embedding.vectors', wraps=vectors) as encode:
+            with patch.object(sys.modules[__name__], 'vectors', wraps=vectors) as encode:
                 third = data / 'runs/third/show/description-embedding'
                 job.run_embedding(manifest, third, data / 'unused', encode=encode, data_root=data)
                 encode.assert_called_once()

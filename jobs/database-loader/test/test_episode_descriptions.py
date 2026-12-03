@@ -8,11 +8,7 @@ import unittest
 import numpy as np
 
 from database_loader import episode_descriptions as job
-
-
-def vector(texts: list[str]) -> list[list[float]]:
-    """Return valid deterministic vectors without a model runtime."""
-    return [[1.0] + [0.0] * 255 for _ in texts]
+from tests.fixtures import vector
 
 
 class DescriptionTests(unittest.TestCase):

@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).parent.parent / 'dags'))
 import radiofrance_embedding as dag_module
-from tests import test_embedding_job as fixtures
+from jobs.embedding.test import test_embedding_job as fixtures
 from embedding.transcript_embedding import run_embedding
 
 

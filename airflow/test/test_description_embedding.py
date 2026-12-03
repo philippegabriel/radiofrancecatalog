@@ -10,7 +10,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).parent.parent / 'dags'))
 import radiofrance_description_embedding as stage
 from embedding.description_embedding import run_embedding
-from tests.test_description_embedding import source, vectors
+from jobs.embedding.test.test_description_embedding import source, vectors
 
 
 class DescriptionDagTests(unittest.TestCase):

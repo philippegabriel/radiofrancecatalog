@@ -12,7 +12,7 @@ import psycopg2
 
 from database_loader import job as database, episode_descriptions as job
 import test_database_job as fixtures
-from tests.test_episode_descriptions import vector
+from tests.fixtures import vector
 
 
 @unittest.skipUnless('RF_TEST_DATABASE_DSN' in os.environ, 'requires a disposable database')

@@ -19,7 +19,7 @@ import psycopg2
 from chunking.job import run_chunking
 import database_loader.job as job
 from embedding.transcript_embedding import run_embedding, write_json
-from tests import test_embedding_job as fixtures
+from jobs.embedding.test import test_embedding_job as fixtures
 from radiofrance.libs.catalogue import CatalogueRow
 from radiofrance.libs.storage import CHUNK_DIRECTORY
 from radiofrance.libs.types import Transcript
@@ -76,9 +76,9 @@ class DatabaseJobTests(unittest.TestCase):
         """Run the artifact chain with fake inference, then exercise CI's real SQL assertions."""
         import download.job as download_job
         from embedding.description_embedding import run_embedding as embed_descriptions
-        from tests.test_description_embedding import vectors
+        from jobs.embedding.test.test_description_embedding import vectors
         from download.episode_selection import read_selection
-        from tests.test_download_job import episode
+        from jobs.download.test.test_download_job import episode
         project = Path(__file__).resolve().parents[3]
         selection = read_selection(project / 'ci/fixtures/le-cours-de-l-histoire.json', 'le-cours-de-l-histoire')
         transcript: Transcript = {'transcript': [{'start': 0.0, 'end': 1.0, 'text': 'Texte français.'}]}
@@ -138,9 +138,9 @@ class DatabaseJobTests(unittest.TestCase):
         """Repeat unfinished acquisition without downloading/embedding twice, then load exact shared lineage."""
         import download.job as download_job
         from embedding.description_embedding import run_embedding as embed_descriptions
-        from tests.test_description_embedding import vectors
+        from jobs.embedding.test.test_description_embedding import vectors
         from radiofrance.libs.storage import CHUNK_DIRECTORY, EMBEDDING_DIRECTORY
-        from tests.test_download_job import episode
+        from jobs.download.test.test_download_job import episode
         identity = '11111111-1111-4111-8111-111111111111_5'
         row = episode(identity, 100)
         row['show'] = 'new-show'
@@ -186,9 +186,9 @@ class DatabaseJobTests(unittest.TestCase):
         """Use real DB state across download, chunk, fake inference, load and a no-op retry."""
         import download.job as download_job
         from embedding.description_embedding import run_embedding as embed_descriptions
-        from tests.test_description_embedding import vectors
+        from jobs.embedding.test.test_description_embedding import vectors
         from download.download_state import read_download_state
-        from tests.test_download_job import episode
+        from jobs.download.test.test_download_job import episode
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             job.load(self.fixture(root, 'initial'), self.dsn)

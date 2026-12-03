@@ -103,7 +103,7 @@ Existing custom model directories are left untouched.
 ## Checks
 
 ```bash
-uv run --locked --group test python -m unittest tests.test_embedding_job airflow/test/test_embedding.py
+uv run --locked --group test python -m unittest jobs.embedding.test.test_embedding_job airflow/test/test_embedding.py
 uv run --locked --group test pyright
 ```
 
