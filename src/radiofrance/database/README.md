@@ -17,3 +17,10 @@ records the creating run. The caller is responsible for generating the complete
 list of chunks; the database cannot independently validate its completeness.
 
 Additional domain operations will be added as the corresponding stages migrate.
+
+`create_or_get_run` atomically registers selected shows, records the chunk
+strategy and creates the run and its show selection. Retrying the same Airflow
+run reuses the stored selection and rejects different date bounds. The model ID
+is not populated yet: the existing embedding stage determines its complete
+model configuration, including runtime package versions, inside its container.
+`run_episodes` is populated by the later episode download stage.

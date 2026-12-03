@@ -101,7 +101,7 @@ class RunMetricsTests(unittest.TestCase):
         ti = MagicMock()
         ti.xcom_pull.return_value = None
         ti.get_task_states.return_value = {run: {'process_shows_0': 'deferred', 'catalogue': None}}
-        requests: list[parent.ShowRequest] = [{'trigger_run_id': 'child', 'conf': {'show': 'test-show', 'show_url': 'https://example.org', 'from_date': '2026-10-01', 'to_date': '2026-10-31'}}]
+        requests: list[parent.ShowRequest] = [{'trigger_run_id': 'child', 'conf': {'show': 'test-show', 'show_url': 'https://example.org', 'database_run_id': 42, 'from_date': '2026-10-01', 'to_date': '2026-10-31'}}]
         with patch.object(parent, 'get_current_context', return_value={'ti': ti}), patch.object(parent, 'show_metrics', return_value={'episodes': None, 'transcripts': None, 'chunks': None, 'embeddings': None}) as read, redirect_stdout(StringIO()) as output:
             self.assertFalse(parent.monitor_run(requests, run).is_done)
             self.assertIn('Selected shows (1): test-show', output.getvalue())

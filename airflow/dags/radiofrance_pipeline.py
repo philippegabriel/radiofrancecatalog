@@ -17,7 +17,8 @@ from psycopg2.extensions import make_dsn
 from radiofrance.libs.date_range import date_range
 from radiofrance.libs.run_metrics import ShowMetrics, show_metrics, describe_metrics, run_totals
 
-from radiofrance.libs.programmes import ProgrammeSelection, resolve_programmes, read_show_choices
+from radiofrance.libs.programmes import ProgrammeSelection, read_show_choices
+from radiofrance.database.runs import create_or_get_run
 
 
 class UnboundedMonitorSensor(PythonSensor):
@@ -40,6 +41,7 @@ class ShowConf(TypedDict):
     to_date: NotRequired[str]
     show: str
     show_url: str
+    database_run_id: int
 
 
 class ShowRequest(TypedDict):
@@ -64,7 +66,8 @@ Leave both dates blank for normal incremental acquisition. Reversed/invalid rang
 fail before show registration. Bounds are included in the unified monitor log.
 The selection is their union. At least one option is required. The initial task
 validates URLs and registers missing shows transactionally in shows,
-then freezes the exact selection in XCom. A short read-only registry query populates
+then records a processing run and freezes the exact selection in the application database and XCom.
+A retried selection task reuses the stored run and show selection. A short read-only registry query populates
 the multi-select suggestions during parsing; failures leave the DAG available.
 Suggestions are refreshed on the next parse and runtime selection is revalidated.
 
@@ -121,7 +124,7 @@ including failed or skipped work. The monitor observes but does not hide failure
         """Validate trigger options, register new shows, and return frozen child requests.
 
         Inputs are the show selection, optional inclusive Paris dates and parent
-        run ID. Writes only the application show registry in one transaction.
+        run ID. Atomically writes the application show registry, processing run and frozen show selection.
         Returns public slugs, URLs and explicit child IDs; no credentials or model
         data enter XCom. Empty/unknown selections fail before downloads start.
         """
@@ -137,11 +140,13 @@ including failed or skipped work. The monitor observes but does not hide failure
         selection: ProgrammeSelection = {'shows': cast(list[str], params['shows']),
             'all_enabled': cast(bool, params['all_enabled']),
             'new_show_url': cast(list[str], params['new_show_url'])}
-        programmes = resolve_programmes(selection, dsn)
+        processing_run = create_or_get_run(dsn, run_id, selection, bounds['from_date'], bounds['to_date'])
+        programmes = processing_run['shows']
+        print(f"Processing run: {processing_run['id']}")
         print('Selected shows: ' + ', '.join(item['slug'] for item in programmes))
         requests: list[ShowRequest] = []
         for programme in programmes:
-            conf: ShowConf = {'show': programme['slug'], 'show_url': programme['url']}
+            conf: ShowConf = {'show': programme['slug'], 'show_url': programme['url'], 'database_run_id': processing_run['id']}
             if bounds['from_date']:
                 conf['from_date'] = bounds['from_date']
             if bounds['to_date']:

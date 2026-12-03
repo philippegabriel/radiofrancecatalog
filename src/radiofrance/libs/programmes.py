@@ -7,6 +7,7 @@ from typing import TypedDict
 from urllib.parse import urlsplit
 
 import psycopg2
+from psycopg2.extensions import connection as Connection
 
 
 class Programme(TypedDict):
@@ -43,32 +44,37 @@ def resolve_programmes(selection: ProgrammeSelection, dsn: str = '') -> list[Pro
     enabled includes newly registered programmes; explicitly selected disabled
     programmes can still be processed. This resolver runs at task execution time.
     """
+    with closing(psycopg2.connect(dsn, connect_timeout=10)) as connection, connection:
+        return resolve_programmes_in_transaction(selection, connection)
+
+
+def resolve_programmes_in_transaction(selection: ProgrammeSelection, connection: Connection) -> list[Programme]:
+    """Resolve and register shows in the caller's transaction, without committing."""
     new = [show_url(url) for url in selection['new_show_url']]
     if not selection['shows'] and not selection['all_enabled'] and not new:
         raise ValueError('Select shows, enable all_enabled, or enter new_show_url')
     if any(not re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', slug) for slug in selection['shows']):
         raise ValueError('Show selections must be programme slugs')
     sql = files('radiofrance.sql')
-    with closing(psycopg2.connect(dsn, connect_timeout=10)) as connection, connection:
-        with connection.cursor() as cursor:
-            cursor.execute("SET LOCAL statement_timeout = '30s'")
-            for item in new:
-                cursor.execute(sql.joinpath('programme_register.sql').read_text(), (item['slug'], item['url']))
-                registered = cursor.fetchone()
-                if registered is None or registered[1] != item['url']:
-                    raise ValueError(f'Programme slug already has another URL: {item["slug"]}')
-            cursor.execute(sql.joinpath('programme_list.sql').read_text())
-            programmes: list[Programme] = [{'slug': row[0], 'url': row[1], 'enabled': row[2]} for row in cursor.fetchall()]
-            known = {item['slug']: item for item in programmes}
-            selected = set(selection['shows']) | {item['slug'] for item in new}
-            unknown = selected - known.keys()
-            if unknown:
-                raise ValueError(f'Unknown programme slugs: {sorted(unknown)}; provide their URLs to register them')
-            if selection['all_enabled']:
-                selected.update(item['slug'] for item in programmes if item['enabled'])
-            if not selected:
-                raise ValueError('No enabled programmes are registered')
-            return [known[slug] for slug in sorted(selected)]
+    with connection.cursor() as cursor:
+        cursor.execute("SET LOCAL statement_timeout = '30s'")
+        for item in new:
+            cursor.execute(sql.joinpath('programme_register.sql').read_text(), (item['slug'], item['url']))
+            registered = cursor.fetchone()
+            if registered is None or registered[1] != item['url']:
+                raise ValueError(f'Programme slug already has another URL: {item["slug"]}')
+        cursor.execute(sql.joinpath('programme_list.sql').read_text())
+        programmes: list[Programme] = [{'slug': row[0], 'url': row[1], 'enabled': row[2]} for row in cursor.fetchall()]
+        known = {item['slug']: item for item in programmes}
+        selected = set(selection['shows']) | {item['slug'] for item in new}
+        unknown = selected - known.keys()
+        if unknown:
+            raise ValueError(f'Unknown programme slugs: {sorted(unknown)}; provide their URLs to register them')
+        if selection['all_enabled']:
+            selected.update(item['slug'] for item in programmes if item['enabled'])
+        if not selected:
+            raise ValueError('No enabled programmes are registered')
+        return [known[slug] for slug in sorted(selected)]
 
 
 def registry_dsn() -> str:

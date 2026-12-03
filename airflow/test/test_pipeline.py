@@ -47,11 +47,12 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(pipeline.dag.params.get_param('show').schema['examples'], pipeline.SHOW_CHOICES)
         self.assertNotIn('enum', pipeline.dag.params.get_param('show').schema)
         selected = [{'slug': 'new-show', 'url': 'https://www.radiofrance.fr/franceculture/podcasts/new-show', 'enabled': True}]
-        with patch.dict(os.environ, {'RF_DATABASE_PASSWORD': 'test'}), patch.object(parent, 'resolve_programmes', return_value=selected) as resolve:
+        with patch.dict(os.environ, {'RF_DATABASE_PASSWORD': 'test'}), patch.object(parent, 'create_or_get_run', return_value={'id': 42, 'shows': selected}) as resolve:
             requests = parent.select_shows.function({'shows': [], 'all_enabled': False,
                 'new_show_url': [selected[0]['url']]}, 'manual__2026-11-03T14:30:00+00:00')
-        self.assertEqual(resolve.call_args.args[0]['new_show_url'], [selected[0]['url']])
-        self.assertEqual(requests[0]['conf'], {'show': 'new-show', 'show_url': selected[0]['url']})
+        self.assertEqual(resolve.call_args.args[2]['new_show_url'], [selected[0]['url']])
+        self.assertEqual(requests[0]['conf'], {'show': 'new-show', 'show_url': selected[0]['url'], 'database_run_id': 42})
+        self.assertEqual(resolve.call_args.args[1], 'manual__2026-11-03T14:30:00+00:00')
         self.assertNotIn('password', str(requests))
         self.assertEqual(pipeline.dag.max_active_runs, 1)
         self.assertEqual(pipeline.dag.dag_id, 'process_episodes')
@@ -62,7 +63,7 @@ class PipelineTests(unittest.TestCase):
         programmes = [{'slug': 'new-show', 'url': 'https://www.radiofrance.fr/franceculture/podcasts/new-show', 'enabled': True}]
         options: dict[str, object] = {'shows': ['new-show'], 'all_enabled': False, 'new_show_url': [],
             'from_date': '2026-10-01', 'to_date': '2026-10-31'}
-        with patch.dict(os.environ, {'RF_DATABASE_PASSWORD': 'test'}), patch.object(parent, 'resolve_programmes', return_value=programmes) as resolve:
+        with patch.dict(os.environ, {'RF_DATABASE_PASSWORD': 'test'}), patch.object(parent, 'create_or_get_run', return_value={'id': 42, 'shows': programmes}) as resolve:
             requests = parent.select_shows.function(options, 'manual__2026-11-04T12:00:00+00:00')
             self.assertEqual(requests[0]['conf'].get('from_date'), '2026-10-01')
             self.assertEqual(requests[0]['conf'].get('to_date'), '2026-10-31')
@@ -79,6 +80,11 @@ class PipelineTests(unittest.TestCase):
         assert download.conf is not None
         self.assertEqual(download.conf['from_date'], '2026-10-01')
         self.assertEqual(download.conf['to_date'], '2026-10-31')
+        params['database_run_id'] = '42'
+        download = copy.copy(pipeline.download)
+        download.render_template_fields({'ti': XcomReader(state), 'params': params})
+        assert download.conf is not None
+        self.assertEqual(download.conf['database_run_id'], '42')
 
     def test_single_show_selection_uses_registered_url_when_blank(self) -> None:
         """Select an existing show without manually copying its URL into the form."""
