@@ -41,3 +41,10 @@ first, so its watermark remains safe if the process is interrupted.
 in a run and show. `insert_transcript` atomically records a successful check and
 all segments, leaving an existing non-empty transcript or successful empty check
 unchanged. The transcript job validates the full response before calling it.
+
+`register_run_model` records the transcript embedding compatibility identity for
+the run. `find_episodes_needing_embeddings` treats existing registrations with
+the same compatibility fields as equivalent even when they have extra runtime
+metadata. The legacy rows and vectors are retained. `select_embedding_texts`
+reconstructs validated chunk text, and `insert_embedding_set` commits a complete
+episode's vectors and set together.

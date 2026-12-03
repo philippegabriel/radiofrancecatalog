@@ -1,3 +1,26 @@
+# Database-backed transcript embeddings
+
+`radiofrance_embedding` now runs `python -m embedding.database_job` with the
+application database run ID and show. It reads selected chunk text from
+PostgreSQL, loads the offline model once when needed, and commits a complete
+embedding set per episode. Start a new pipeline run after failure; complete sets
+are reused. The image needs the database connection on the Compose network and
+the pinned model cache mounted read-only. Rebuild the embedding image and Airflow
+to pick up the changes. The full pipeline remains in transition while description
+embedding is migrated.
+
+Compatibility is identified by model ID and revision, FP32, 256 dimensions,
+normalization, document/query formatting and token limit. Batch size, thread
+count, runtime and installed package versions are not identity fields. Legacy
+model rows may contain those extra fields; matching the compatibility fields
+reuses their sets without rewriting existing registrations or vectors. Multiple
+legacy model IDs may correspond to one compatibility identity.
+
+## Previous file-based embedding job
+
+The remaining instructions describe `embedding.transcript_embedding`, retained
+until old file-based stages are removed. They do not describe the current DAG.
+
 For the current directory layout and upgrade commands, see [pipeline storage](../../docs/storage.md).
 
 # EmbeddingGemma 2 stage

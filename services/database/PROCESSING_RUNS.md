@@ -34,8 +34,8 @@ other than the agreed baseline. Otherwise it replaces that column with the
 run reference. Reapplying the migration does not relabel newer records that
 have no provenance. A fresh volume applies the same SQL during initialization.
 
-The provenance columns are temporarily nullable: the existing pipeline does not
-yet create or populate processing runs. Until stages are migrated, newly created
+The provenance columns remain nullable while the pipeline is being migrated.
+The parent now records processing runs and the migrated stages populate their run IDs. Until stages are migrated, newly created
 rows can therefore lack run IDs. The new tables alone do not provide restart
 semantics, create the run selection, or enforce complete sets; those changes
 belong to the subsequent pipeline work. In particular the existing loader does

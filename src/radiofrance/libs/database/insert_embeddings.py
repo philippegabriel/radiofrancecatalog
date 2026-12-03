@@ -1,0 +1,105 @@
+"""Embedding compatibility registration and episode-atomic vector publication."""
+
+from importlib.resources import files
+import json
+import math
+from typing import TypedDict
+
+from psycopg2.extensions import STATUS_READY, connection as Connection
+
+
+class EmbeddingIdentity(TypedDict):
+    model_id: str
+    revision: str
+    precision: str
+    dimensions: int
+    normalized: bool
+    document_prefix: str
+    query_prefix: str
+    max_tokens: int
+
+
+def _sql(name: str) -> str:
+    return files('radiofrance.libs.database').joinpath('sql', f'{name}.sql').read_text(encoding='utf-8')
+
+
+def register_run_model(connection: Connection, run_id: int, identity: EmbeddingIdentity) -> tuple[int, int]:
+    """Register compatible vector identity and attach it to the run atomically."""
+    if connection.status != STATUS_READY:
+        raise ValueError('register_run_model requires an idle connection')
+    with connection, connection.cursor() as cursor:
+        cursor.execute(_sql('register_embedding_model'), (json.dumps(identity),))
+        model_id: int = cursor.fetchone()[0]
+        cursor.execute(_sql('set_run_embedding_model'), (model_id, run_id, model_id))
+        row = cursor.fetchone()
+        if row is None or row[0] is None:
+            raise ValueError('Run not found, has another model, or lacks a chunking strategy')
+        return model_id, int(row[0])
+
+
+def find_episodes_needing_embeddings(connection: Connection, run_id: int, show: str, strategy: int,
+                                      identity: EmbeddingIdentity, *, after_episode_id: int = 0,
+                                      limit: int = 100) -> list[int]:
+    """Return a bounded page missing embeddings from any compatible legacy model."""
+    if after_episode_id < 0 or limit < 1:
+        raise ValueError('limit must be positive and after_episode_id nonnegative')
+    with connection.cursor() as cursor:
+        cursor.execute(_sql('find_episodes_needing_embeddings'),
+                       (strategy, run_id, show, after_episode_id, json.dumps(identity), limit))
+        return [int(row[0]) for row in cursor.fetchall()]
+
+
+def select_embedding_texts(connection: Connection, run_id: int, show: str, episode_id: int,
+                           strategy: int) -> list[str]:
+    """Read and reconstruct the full selected chunk set in order."""
+    with connection.cursor() as cursor:
+        cursor.execute(_sql('select_embedding_chunks'), (strategy, run_id, episode_id, show))
+        rows = cursor.fetchall()
+    if not rows:
+        raise ValueError('Chunk set is not selected in this run and show')
+    count = int(rows[0][0])
+    if count == 0:
+        if len(rows) != 1 or rows[0][1] is not None:
+            raise ValueError('Chunk count is inconsistent')
+        return []
+    result: list[str] = []
+    index = 0
+    for chunk_no in range(count):
+        items = []
+        start = index
+        while index < len(rows) and rows[index][1] == chunk_no:
+            items.append(rows[index])
+            index += 1
+        if not items or items[0][4] != items[0][2] or items[-1][4] != items[0][3]:
+            raise ValueError('Chunk set has missing chunks or segments')
+        if any(item[4] != items[0][2] + n for n, item in enumerate(items)):
+            raise ValueError('Chunk transcript segment numbering is inconsistent')
+        text = ' '.join(item[5].strip() for item in items if item[5].strip())
+        if not text or index == start:
+            raise ValueError('Chunk text is empty')
+        result.append(text)
+    if index != len(rows):
+        raise ValueError('Chunk count is inconsistent')
+    return result
+
+
+def insert_embedding_set(connection: Connection, run_id: int, show: str, episode_id: int, strategy: int,
+                         model_id: int, identity: EmbeddingIdentity, vectors: list[list[float]]) -> bool:
+    """Atomically write all normalized vectors; reject an existing compatible set."""
+    if connection.status != STATUS_READY:
+        raise ValueError('insert_embedding_set requires an idle connection')
+    for vector in vectors:
+        if (len(vector) != identity['dimensions'] or any(not math.isfinite(x) for x in vector)
+                or abs(math.sqrt(sum(x*x for x in vector)) - 1) >= 0.0001):
+            raise ValueError('Invalid normalized embedding vector')
+    with connection, connection.cursor() as cursor:
+        cursor.execute(_sql('insert_embedding_set'), (model_id, run_id, model_id, run_id, episode_id, strategy, show, json.dumps(identity)))
+        row = cursor.fetchone()
+        if row is None:
+            raise ValueError('Episode is not selected or already has a compatible embedding set')
+        if row[0] != len(vectors):
+            raise ValueError('Embedding count does not match chunk count')
+        statement = _sql('insert_chunk_embedding')
+        for number, vector in enumerate(vectors):
+            cursor.execute(statement, (episode_id, strategy, model_id, number, json.dumps(vector)))
+    return True

@@ -94,7 +94,7 @@ work; other queued shows can still run, and the parent reports any failure.
 The parent supplies show and show_url from the show registry, plus optional
 from_date/to_date inclusive Paris broadcast dates, and the application database run ID.
 The run ID is forwarded to stage DAGs for their future database-backed processing;
-the existing embedding stages still use manifests during this transition.
+the description embedding stage still uses manifests during this transition.
 Validate the range before triggering any stages; episode and transcript stages
 use the database run selection. This DAG and
 all six stages must be enabled. Both embedding stages use an offline, read-only
@@ -110,7 +110,7 @@ triggerers must be running. Automatic retries and child resets are disabled.
 
 ## Outputs
 Episode metadata, transcripts and complete chunk sets are committed to the application
-database. The embedding stages still expect file manifests and therefore need migration
+database. The description embedding stage still expects file manifests and needs migration
 before the complete pipeline can run. This DAG does not export HTML; the parent
 does so once after all selected shows succeed. See docs/storage.md.
 """,
@@ -151,8 +151,7 @@ does so once after all selected shows succeed. See docs/storage.md.
         'output_folder': "{{ ti.xcom_pull(task_ids='prepare_pipeline')['download']['folder'] }}"})
     transcript = stage_operator('transcript', {'show': '{{ params.show }}'})
     chunk = stage_operator('chunk', {'show': '{{ params.show }}'})
-    embedding = stage_operator('embedding', {'show': '{{ params.show }}',
-        'output_folder': "{{ ti.xcom_pull(task_ids='prepare_pipeline')['embedding']['folder'] }}", 'chunk_run': "{{ ti.xcom_pull(task_ids='prepare_pipeline')['chunk']['folder'] }}"})
+    embedding = stage_operator('embedding', {'show': '{{ params.show }}'})
     description_embedding = stage_operator('description_embedding', {'show': '{{ params.show }}',
         'download_run': "{{ ti.xcom_pull(task_ids='prepare_pipeline')['download']['folder'] }}",
         'output_folder': "{{ ti.xcom_pull(task_ids='prepare_pipeline')['description_embedding']['folder'] }}"})

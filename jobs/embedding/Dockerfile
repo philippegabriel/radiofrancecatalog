@@ -13,6 +13,6 @@ COPY pyproject.toml uv.lock /app/
 COPY src /app/src
 COPY jobs /app/jobs
 COPY services/database/sql /app/services/database/sql
-RUN uv sync --locked --no-default-groups --group embedding --no-editable
+RUN uv sync --locked --no-default-groups --group embedding --group database --no-editable
 USER 10001:10001
 ENTRYPOINT ["python", "-m", "embedding.transcript_embedding"]
