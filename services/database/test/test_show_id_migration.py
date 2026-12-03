@@ -19,6 +19,26 @@ ROOT = Path(__file__).resolve().parents[3]
 
 @unittest.skipUnless('RF_TEST_DATABASE_DSN' in os.environ, 'use bash services/database/test/test-loader')
 class ShowIdMigrationTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        """Use a pre-run-tracking schema for historical show-ID rollback tests."""
+        super().setUpClass()
+        with closing(psycopg2.connect(os.environ['RF_TEST_DATABASE_DSN'])) as connection, connection:
+            with connection.cursor() as cursor:
+                cursor.execute('SELECT count(*) FROM run_shows')
+                if cursor.fetchone()[0]:
+                    raise RuntimeError('Historical migration fixture requires empty run_shows')
+                cursor.execute('DROP TABLE run_shows')
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        """Restore the empty run selection table in the disposable database."""
+        with closing(psycopg2.connect(os.environ['RF_TEST_DATABASE_DSN'])) as connection, connection:
+            with connection.cursor() as cursor:
+                cursor.execute('CREATE TABLE run_shows (run_id bigint NOT NULL REFERENCES runs(id), '
+                               'show_id integer NOT NULL REFERENCES shows(id), PRIMARY KEY (run_id, show_id))')
+        super().tearDownClass()
+
     def script(self, filename: str) -> subprocess.CompletedProcess[str]:
         """Apply a psql migration to the explicitly disposable database only."""
         psql = str(Path(os.environ['PG_BINDIR']) / 'psql') if 'PG_BINDIR' in os.environ else shutil.which('psql')
@@ -77,7 +97,8 @@ class ShowIdMigrationTests(unittest.TestCase):
             self.assertEqual(cursor.fetchone(), (self.view_oid, True))
             cursor.execute("SELECT to_regclass('public.rf'), to_regclass('public.rf_external'), to_regclass('public.show')")
             self.assertEqual(cursor.fetchone(), (None, None, None))
-            cursor.execute("SELECT confrelid='episodes'::regclass FROM pg_constraint WHERE conrelid='transcript'::regclass AND contype='f'")
+            cursor.execute("SELECT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid='transcript'::regclass "
+                           "AND confrelid='episodes'::regclass AND contype='f')")
             self.assertTrue(cursor.fetchone()[0])
             cursor.execute('SELECT (SELECT count(*) FROM transcript_segment), (SELECT count(*) FROM chunk_embedding)')
             self.assertEqual(cursor.fetchone(), (1, 1))

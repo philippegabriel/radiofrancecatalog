@@ -52,7 +52,7 @@ jobs:
         run: docker compose --profile jobs --profile mcp config --quiet
       - name: Check shell syntax
         run: |
-          for script in airflow/configure ci/run-tests services/database/test/test-setup services/database/test/test-loader services/mcp/configure services/mcp/install-service services/mcp/test/run-tests; do
+          for script in airflow/configure ci/run-tests services/database/test/test-setup services/database/test/test-loader services/database/test/test-processing-runs services/mcp/configure services/mcp/install-service services/mcp/test/run-tests; do
             bash -n "$script"
           done
       - name: Parse maintained DAGs
@@ -91,3 +91,5 @@ jobs:
           sudo apt-get install --yes postgresql-17 postgresql-17-pgvector
       - name: Run maintained test suites
         run: bash ci/run-tests
+      - name: Test processing-run migration
+        run: bash services/database/test/test-processing-runs
