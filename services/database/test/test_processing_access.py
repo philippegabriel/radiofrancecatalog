@@ -20,8 +20,8 @@ class ProcessingAccessTests(unittest.TestCase):
             cursor.execute('INSERT INTO chunk_strategy(configuration) VALUES (%s::jsonb) RETURNING id',
                            ('{"test": "' + str(uuid4()) + '"}',))
             self.strategy = cursor.fetchone()[0]
-            cursor.execute('SELECT id FROM shows LIMIT 1')
-            show = cursor.fetchone()[0]
+            cursor.execute('SELECT id,slug FROM shows LIMIT 1')
+            show, self.show = cursor.fetchone()
             self.episodes: list[int] = []
             for selected in (True, True, False):
                 cursor.execute('INSERT INTO episode_identity(source_uuid,source_suffix) VALUES (%s,0) RETURNING id',
@@ -51,20 +51,20 @@ class ProcessingAccessTests(unittest.TestCase):
     def test_pagination_atomic_publication_and_retry(self) -> None:
         chunk: ChunkRecord = {'start_seq': 0, 'end_seq': 0, 'start_time': 0, 'end_time': 1}
         first, second, outside = self.episodes
-        self.assertEqual(find_episodes_needing_chunks(self.connection, self.run_id, self.strategy, limit=1), [first])
-        self.assertEqual(find_episodes_needing_chunks(self.connection, self.run_id, self.strategy,
+        self.assertEqual(find_episodes_needing_chunks(self.connection, self.run_id, self.strategy, self.show, limit=1), [first])
+        self.assertEqual(find_episodes_needing_chunks(self.connection, self.run_id, self.strategy, self.show,
                                                       after_episode_id=first, limit=1), [second])
         self.connection.rollback()
         with self.assertRaises(psycopg2.IntegrityError):
             insert_chunk_set(self.connection, self.run_id, first, self.strategy,
                            [chunk, {**chunk, 'end_seq': 99}])
-        self.assertEqual(find_episodes_needing_chunks(self.connection, self.run_id, self.strategy), [first, second])
+        self.assertEqual(find_episodes_needing_chunks(self.connection, self.run_id, self.strategy, self.show), [first, second])
         self.connection.rollback()
         self.assertTrue(insert_chunk_set(self.connection, self.run_id, first, self.strategy, [chunk]))
         self.assertFalse(insert_chunk_set(self.connection, self.run_id, first, self.strategy, [chunk]))
         with self.assertRaises(ValueError):
             insert_chunk_set(self.connection, self.run_id, outside, self.strategy, [chunk])
-        self.assertEqual(find_episodes_needing_chunks(self.connection, self.run_id, self.strategy), [second])
+        self.assertEqual(find_episodes_needing_chunks(self.connection, self.run_id, self.strategy, self.show), [second])
         with self.assertRaises(ValueError):
             insert_chunk_set(self.connection, self.run_id, second, self.strategy, [chunk])
         self.connection.rollback()

@@ -1,3 +1,25 @@
+# Database-backed chunking stage
+
+The `radiofrance_chunk` DAG now invokes `python -m chunking.database_job` in the
+chunking container with a database run ID and show. The job selects unchecked
+chunk sets for the run's recorded strategy, reads transcript segments from
+PostgreSQL and commits each episode's complete chunk set atomically. It rejects
+a strategy that does not match the code and transcripts with inconsistent
+segment counts or ordering.
+
+Database connection settings use the standard libpq environment variables. The
+container runs on the Compose network and requires the application database
+credentials. Rebuild the chunk image and recreate Airflow to pick up the change.
+The pipeline remains in transition until the embedding stages are migrated.
+
+On failure, start a new pipeline run: committed chunk sets are reused and the
+interrupted episode is processed again.
+
+## Previous file-based chunking job
+
+The instructions below describe the retained `chunking.job`; the current
+Airflow DAG uses the database-backed command above.
+
 # Chunking
 
 The full `radiofrance_pipeline` DAG runs this stage automatically. For recovery,

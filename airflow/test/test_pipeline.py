@@ -125,7 +125,7 @@ class PipelineTests(unittest.TestCase):
             rendered.render_template_fields({'ti': XcomReader(state), 'params': params})
             self.assertEqual(rendered.trigger_run_id, state[stage]['run_id'])
             assert rendered.conf is not None
-            if operator.task_id not in ('database', 'transcript'):
+            if operator.task_id not in ('database', 'transcript', 'chunk'):
                 self.assertEqual(rendered.conf['show'], 'new-show')
                 self.assertEqual(rendered.conf['output_folder'], state[stage]['folder'])
         self.assertEqual(pipeline.description_embedding.upstream_task_ids, {'embedding'})

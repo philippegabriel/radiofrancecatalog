@@ -5,6 +5,8 @@ from typing import TypedDict
 
 from psycopg2.extensions import STATUS_READY, connection as Connection
 
+from radiofrance.libs.types import TranscriptSegment
+
 
 class ChunkRecord(TypedDict):
     """A chunk's segment bounds and timestamps, numbered in list order."""
@@ -20,7 +22,7 @@ def _sql(name: str) -> str:
     return files('radiofrance.libs.database').joinpath('sql', f'{name}.sql').read_text(encoding='utf-8')
 
 
-def find_episodes_needing_chunks(connection: Connection, run_id: int, strategy_id: int,
+def find_episodes_needing_chunks(connection: Connection, run_id: int, strategy_id: int, show: str,
                                   *, after_episode_id: int = 0, limit: int = 100) -> list[int]:
     """Return one ordered page of selected non-empty transcripts missing this strategy.
 
@@ -30,7 +32,7 @@ def find_episodes_needing_chunks(connection: Connection, run_id: int, strategy_i
     if limit < 1 or after_episode_id < 0:
         raise ValueError('limit must be positive and after_episode_id nonnegative')
     with connection.cursor() as cursor:
-        cursor.execute(_sql('find_episodes_needing_chunks'), (run_id, after_episode_id, strategy_id, limit))
+        cursor.execute(_sql('find_episodes_needing_chunks'), (run_id, show, after_episode_id, strategy_id, limit))
         return [int(row[0]) for row in cursor.fetchall()]
 
 
@@ -58,3 +60,30 @@ def insert_chunk_set(connection: Connection, run_id: int, episode_id: int, strat
                 cursor.execute(statement, (episode_id, strategy_id, number, chunk['start_seq'], chunk['end_seq'],
                                            chunk['start_time'], chunk['end_time']))
     return True
+
+
+def chunking_strategy(connection: Connection, run_id: int, show: str) -> tuple[int, dict[str, object]]:
+    """Read the configured strategy for a show selected in this run."""
+    with connection.cursor() as cursor:
+        cursor.execute(_sql('select_chunking_context'), (run_id, show))
+        row = cursor.fetchone()
+        if row is None:
+            raise ValueError('Show or chunking strategy is not selected in this run')
+        return int(row[0]), dict(row[1])
+
+
+def select_transcript_segments(connection: Connection, run_id: int, show: str,
+                               episode_id: int) -> list[TranscriptSegment]:
+    """Read a selected complete transcript in original segment order.
+
+    Fail if the stored segment count or numbering is inconsistent; the caller
+    owns the read transaction and should end it before writing the chunk set.
+    """
+    with connection.cursor() as cursor:
+        cursor.execute(_sql('select_transcript_segments'), (run_id, episode_id, show))
+        rows = cursor.fetchall()
+        if not rows or rows[0][0] <= 0 or len(rows) != rows[0][0]:
+            raise ValueError('Selected transcript has missing or inconsistent segments')
+        if any(row[1] != index for index, row in enumerate(rows)):
+            raise ValueError('Selected transcript segment numbering is inconsistent')
+        return [{'start': row[2], 'end': row[3], 'speaker': row[4], 'text': row[5]} for row in rows]

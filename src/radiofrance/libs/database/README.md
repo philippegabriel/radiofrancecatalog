@@ -4,10 +4,13 @@ This package provides episode-scoped operations shared by pipeline jobs. SQL
 statements live in `sql/` and are included in the installed package. It is an
 incremental foundation: the existing pipeline still uses its current loader.
 
-`find_episodes_needing_chunks` reads a bounded, ordered page for one run and
-strategy. End the read transaction before doing expensive work, and advance
+`find_episodes_needing_chunks` reads a bounded, ordered page for one run,
+show and strategy. End the read transaction before doing expensive work, and advance
 `after_episode_id` using the last ID returned. A later invocation starts from
 zero to find work left incomplete by an interrupted run.
+
+`chunking_strategy` reads the run strategy, and `select_transcript_segments`
+checks the stored segment count and numbering before returning a transcript.
 
 `insert_chunk_set` takes an idle psycopg2 connection, owns one transaction, and
 publishes all chunks and their set together. It returns `False` when the set is

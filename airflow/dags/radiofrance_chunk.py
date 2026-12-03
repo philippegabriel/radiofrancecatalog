@@ -1,105 +1,66 @@
-"""Manually chunk one completed download run in an isolated container."""
+"""Chunk selected database transcripts in an isolated processing container."""
 
 from collections.abc import Mapping
 import os
-from pathlib import Path
-import re
-from typing import TypedDict
 
-from radiofrance.libs.runs import run_folder
-
-from airflow.sdk import DAG, Param, task
-from airflow.sdk.definitions.param import ParamsDict
+from airflow.sdk import DAG, task
 from airflow.providers.docker.operators.docker import DockerOperator
-from docker.types import Mount
-
-from chunking.job import validate_source, verify_output
-
-
-class ChunkRun(TypedDict):
-    download_run: str
-    output_folder: str
-
-
-DOWNLOADS = Path('/opt/radiofrance/data/runs')
-OUTPUTS = Path('/opt/radiofrance/data/runs')
-HOST = os.environ.get('RF_PROJECT_ROOT') or '/not-configured'
 
 
 with DAG(
     dag_id='radiofrance_chunk',
-    description='Chunk transcripts from a selected download manifest and verify the results.',
+    description='Create and commit complete chunk sets for the selected run and show.',
     doc_md="""
 ## Purpose and flow
-Standalone chunk recovery stage. prepare_chunking verifies an explicit download;
-chunk writes/reuses per-episode CSVs; verify_chunks checks counts and source lineage.
-For a full run, trigger radiofrance_pipeline instead.
+The parent pipeline supplies the database run ID and show. This DAG runs the
+chunking container, which selects non-empty transcripts missing the run's chunking
+strategy and stores each episode's complete chunk set in PostgreSQL.
 
 ## Configuration and running
-Build radiofrance-chunk:dev and follow airflow/DEPLOYMENT.md. Supply download_run
-as <UTC timestamp>/<show>/download, relative to data/runs. The parent explicitly passes the show and output folder.
-The host UID/GID and project path come from .env. The processing container has no
-network or credentials. It reads/writes the shared data mount.
+Trigger `radiofrance_pipeline` with the application database and Docker network
+configured in Compose. Build the chunk image and enable this DAG and its parent.
+The chunk container needs database access but no Radio France or model credentials.
 
-## Outputs and recovery
-CSVs accumulate in data/chunks/segment-characters-v1-1000-300, one file per episode.
-Only a completion manifest is written under data/runs/<timestamp>/<show>/chunk/.
-No duplicate corpus files are kept in that directory. Existing equal CSVs are reused;
-conflicting content fails. Empty downloads produce empty manifests. A new pipeline
-run can reuse files left by an earlier failure. Verification can be retried alone.
+## Recovery
+Each chunk set is committed in one transaction. A failed task leaves the current
+episode incomplete while earlier committed episodes remain available. Start a
+new pipeline run to continue; previously committed sets are skipped. Automatic
+retries are disabled. The embedding stages have not yet been migrated, so the
+full pipeline remains in transition.
 """,
-    schedule=None,
-    catchup=False,
-    max_active_runs=1,
-    default_args={'retries': 0},
-    params=ParamsDict({'download_run': Param('', type='string', description='Standalone recovery: <timestamp>/<show>/download under data/runs')}),
-    tags=['radiofrance', 'chunking'],
+    schedule=None, catchup=False, max_active_runs=1,
+    default_args={'retries': 0}, tags=['radiofrance', 'chunking'],
 ) as dag:
-    @task(multiple_outputs=False)
-    def prepare_chunking(params: Mapping[str, str], run_id: str) -> ChunkRun:
-        """Validate the chosen download and return path references and its file presence.
-
-        Read the manifest and listed transcripts; create no files, containers or
-        network connections. Store only small references in the returned XCom.
-        """
-        if not os.environ.get('RF_PROJECT_ROOT') or not Path(HOST).is_absolute():
-            raise ValueError('Configure the host path before triggering this DAG')
-        name = params['download_run']
-        if not re.fullmatch(r'[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*', name) or '..' in name:
-            raise ValueError('download_run must be the <UTC timestamp>/download directory name')
-        if not OUTPUTS.is_dir():
-            raise ValueError('Create the shared chunk corpus directories and recreate Compose before running')
-        path = DOWNLOADS / name / 'manifest.json'
-        source = validate_source(path)
-        if source['show'] != params.get('show', source['show']):
-            raise ValueError('Download show does not match selected show')
-        output_folder = params.get('output_folder') or f"{run_folder(run_id)}/{source['show']}/chunk"
-        if not re.fullmatch(r'[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*', output_folder):
-            raise ValueError('Invalid output folder')
-        return {'download_run': name, 'output_folder': output_folder}
-
     @task
-    def verify_chunks(state: ChunkRun) -> None:
-        """Verify the published run and its source identity; log the manifest path.
+    def prepare_chunking(params: Mapping[str, object]) -> None:
+        """Validate the selected show, database run ID and database credentials.
 
-        Read chunk CSVs and manifests from the read-only Airflow data mount. Fail on missing,
-        corrupt or mismatched artifacts. Modify no files and return no value.
+        Inputs come from the parent configuration and environment. Return no
+        value and perform no database queries, file writes or network requests.
         """
-        manifest = verify_output(OUTPUTS / state['output_folder'])
-        if manifest['source_run'] != ('runs/' + state['download_run'] if manifest.get('artifact_root') else state['download_run']):
-            raise ValueError('Chunk output does not match the selected download')
-        print(f"Verified {manifest['chunk_count']} chunks: shared chunk manifest: {state['output_folder']}/manifest.json")
+        if not os.environ.get('RF_DATABASE_PASSWORD'):
+            raise ValueError('RF_DATABASE_PASSWORD is required')
+        run_id = str(params.get('database_run_id') or '')
+        if not run_id.isdigit() or int(run_id) < 1:
+            raise ValueError('A positive database_run_id is required')
+        if not params.get('show'):
+            raise ValueError('A selected show is required')
 
-    state = prepare_chunking()  # pyright: ignore[reportCallIssue]
+    ready = prepare_chunking()  # pyright: ignore[reportCallIssue]
     chunk = DockerOperator(
         task_id='chunk', image='radiofrance-chunk:dev',
-        docker_url='unix://var/run/docker.sock', api_version='auto',
-        command=['--download-manifest', "/data/runs/{{ ti.xcom_pull(task_ids='prepare_chunking')['download_run'] }}/manifest.json",
-                 '--data-root', '/data', '--output-dir', f"/data/runs/{{{{ ti.xcom_pull(task_ids='prepare_chunking')['output_folder'] }}}}"],
-        mounts=[Mount('/data', f'{HOST}/data', type='bind')],
+        entrypoint=['python', '-m', 'chunking.database_job'],
+        command=['--database-run-id', "{{ params.get('database_run_id') or '' }}",
+                 '--show', "{{ params.get('show') or '' }}"],
+        environment={'PGHOST': os.environ.get('RF_DATABASE_HOST', 'postgres'),
+                     'PGPORT': os.environ.get('RF_DATABASE_PORT', '5432'),
+                     'PGDATABASE': 'radiofrance', 'PGUSER': 'radiofrance'},
+        private_environment={'PGPASSWORD': os.environ.get('RF_DATABASE_PASSWORD', '')},
         user=f"{os.environ.get('RF_UID', '1000')}:{os.environ.get('RF_GID', '1000')}",
-        mount_tmp_dir=False, network_mode='none', mem_limit='1g', auto_remove='force', do_xcom_push=False,
-        doc_md='Run the existing chunker against the explicit download manifest. Shared corpus input/output mount; no network or API key. Publish CSVs and manifest only on success.',
+        mount_tmp_dir=False, network_mode=os.environ.get('RF_DOCKER_NETWORK', 'radiofrance_default'),
+        mem_limit='1g', auto_remove='force', do_xcom_push=False,
+        doc_md='Read selected transcripts from PostgreSQL and commit one complete '
+               'chunk set per episode. Use the private database password; do not '
+               'use filesystem artifacts or write credentials to task outputs.',
     )
-    checked = verify_chunks(state)  # pyright: ignore[reportArgumentType]
-    _ = state >> chunk >> checked
+    _ = ready >> chunk

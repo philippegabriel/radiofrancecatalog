@@ -80,7 +80,8 @@ with DAG(
 ## Purpose and flow
 Internal single-show coordinator used by radiofrance_pipeline. The download DAG now
 commits episode metadata and run membership directly to PostgreSQL; the transcript
-DAG commits each successful transcript check. The remaining
+DAG commits each successful transcript check, and chunking commits each complete
+chunk set. The remaining
 child DAGs still require their migration and the full pipeline is not yet runnable.
 The coordinator currently invokes download, transcript, chunk, embedding and database child DAGs. A separate description embedding DAG reads the
 same download metadata before database loading. The database stage imports both
@@ -93,7 +94,7 @@ work; other queued shows can still run, and the parent reports any failure.
 The parent supplies show and show_url from the show registry, plus optional
 from_date/to_date inclusive Paris broadcast dates, and the application database run ID.
 The run ID is forwarded to stage DAGs for their future database-backed processing;
-the existing chunk and embedding stages still use manifests during this transition.
+the existing embedding stages still use manifests during this transition.
 Validate the range before triggering any stages; episode and transcript stages
 use the database run selection. This DAG and
 all six stages must be enabled. Both embedding stages use an offline, read-only
@@ -108,11 +109,10 @@ Host paths, credentials and model cache come from Compose. Parent and child
 triggerers must be running. Automatic retries and child resets are disabled.
 
 ## Outputs
-Download records go under data/runs/<parent UTC timestamp>/<show>/download.
-Each stage records its manifest under data/runs/<timestamp>/<show>/<stage>. Corpus files
-accumulate by episode and configuration. This DAG does not export HTML; the parent
-does so once after all selected shows succeed. Description NPY files and text snapshots are shared under
-data/embeddings/descriptions/<model-and-revision>/256. See docs/storage.md.
+Episode metadata, transcripts and complete chunk sets are committed to the application
+database. The embedding stages still expect file manifests and therefore need migration
+before the complete pipeline can run. This DAG does not export HTML; the parent
+does so once after all selected shows succeed. See docs/storage.md.
 """,
     schedule=None, catchup=False, max_active_runs=1, default_args={'retries': 0},
     params=ParamsDict({
@@ -150,8 +150,7 @@ data/embeddings/descriptions/<model-and-revision>/256. See docs/storage.md.
         'to_date': "{{ params.get('to_date') or '' }}", 'show': '{{ params.show }}', 'show_url': "{{ ti.xcom_pull(task_ids='prepare_pipeline')['show_url'] }}",
         'output_folder': "{{ ti.xcom_pull(task_ids='prepare_pipeline')['download']['folder'] }}"})
     transcript = stage_operator('transcript', {'show': '{{ params.show }}'})
-    chunk = stage_operator('chunk', {'show': '{{ params.show }}',
-        'output_folder': "{{ ti.xcom_pull(task_ids='prepare_pipeline')['chunk']['folder'] }}", 'download_run': "{{ ti.xcom_pull(task_ids='prepare_pipeline')['download']['folder'] }}"})
+    chunk = stage_operator('chunk', {'show': '{{ params.show }}'})
     embedding = stage_operator('embedding', {'show': '{{ params.show }}',
         'output_folder': "{{ ti.xcom_pull(task_ids='prepare_pipeline')['embedding']['folder'] }}", 'chunk_run': "{{ ti.xcom_pull(task_ids='prepare_pipeline')['chunk']['folder'] }}"})
     description_embedding = stage_operator('description_embedding', {'show': '{{ params.show }}',
