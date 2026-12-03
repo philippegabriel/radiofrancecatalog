@@ -1,167 +1,77 @@
-"""Run the existing download image from Airflow, then verify its artifacts."""
+"""Download selected episode metadata directly into the application database."""
 
-from collections.abc import Mapping
-import re
-import json
 import os
+from collections.abc import Mapping
 from pathlib import Path
-from typing import TypedDict, cast
-
-from radiofrance.libs.date_range import date_range
-from radiofrance.libs.runs import run_folder
-from radiofrance.libs.storage import artifact_root
-from radiofrance.libs.catalogue import SHOWS, read_episode_rows
-from radiofrance.libs.programmes import show_url
-from chunking.job import validate_source
 
 from airflow.sdk import DAG, task
 from airflow.providers.docker.operators.docker import DockerOperator
 from docker.types import Mount
 
-
-class Artifact(TypedDict):
-    path: str
-
-
-class Manifest(TypedDict):
-    show: str
-    episodes: Artifact
-    transcripts: list[Artifact]
-
-
-class DatabaseEnvironment(TypedDict):
-    PGHOST: str
-    PGPORT: str
-    PGDATABASE: str
-    PGUSER: str
-
-
-SHOW = os.environ.get('RF_SHOW', 'mecaniques-du-journalisme')
-SELECTION = os.environ.get('RF_EPISODE_SELECTION', '')
-OUTPUT = Path('/opt/radiofrance/data/runs')
 HOST = os.environ.get('RF_PROJECT_ROOT') or '/not-configured'
-NETWORK = os.environ.get('RF_DOCKER_NETWORK', 'radiofrance_default')
-DATABASE_ENV: DatabaseEnvironment = {'PGHOST': os.environ.get('RF_DATABASE_HOST', 'postgres'),
-    'PGPORT': os.environ.get('RF_DATABASE_PORT', '5432'), 'PGDATABASE': 'radiofrance', 'PGUSER': 'radiofrance'}
-
-
-def verify_artifacts(directory: Path, expected_show: str = SHOW) -> None:
-    """Check the show, JSON/transcript identities and file presence; reject escaping paths."""
-    source = validate_source(directory / 'manifest.json')
-    manifest = cast(Manifest, json.loads((directory / 'manifest.json').read_text()))
-    if manifest['show'] != expected_show:
-        raise ValueError('Unexpected show in download manifest')
-    root = artifact_root(directory)
-    for artifact in manifest['transcripts']:
-        path = (root / artifact['path']).resolve()
-        if not path.is_relative_to(root.resolve()) or not path.is_file():
-            raise ValueError('Artifact must be a file inside its run directory')
-    episodes = read_episode_rows(directory, expected_show)
-    if (len(episodes) != source['new_episode_count'] or
-            {row['id'] for row in episodes} != {item['episode_id'] for item in source['transcripts']}):
-        raise ValueError('Episode metadata does not match the transcript manifest')
-
-
+SELECTION = os.environ.get('RF_EPISODE_SELECTION', '')
 
 with DAG(
     dag_id='radiofrance_download',
-    description='Read the committed database cutoff, download new episodes and verify JSON artifacts.',
+    description='Acquire episode metadata and commit run membership to PostgreSQL.',
     doc_md="""
 ## Purpose and flow
-Standalone download stage: read the committed per-show PostgreSQL cutoff, fetch
-new episode metadata, reuse or acquire immutable transcripts, and verify the manifest.
-Only radiofrance_pipeline coordinates all stages; this DAG performs acquisition only.
+The parent pipeline supplies a database run ID and a selected show. Validate the
+inputs, then acquire episode metadata in the download container. The job commits
+individual episodes and run membership in PostgreSQL, oldest first. Existing
+in-scope episodes are selected as well so later stages can resume incomplete work.
 
-## Configuration and running
-Build the download image and follow airflow/DEPLOYMENT.md. Parent conf selects show,
-show_url, output_folder and optional inclusive from_date/to_date Paris dates; RF_SHOW is a standalone legacy default only;
-.env supplies the host project path, UID/GID, Docker network and private database
-password. The API-key file is a read-only secret mount. RF_EPISODE_SELECTION optionally
-selects the fixed integration fixture on an empty database and cannot be combined
-with date bounds. Explicit date ranges bypass the watermark and skip all committed
-IDs; no dates retains incremental behavior. Trigger without parameters for defaults.
+## Configuration and execution
+Trigger `radiofrance_pipeline`; configure the application database credentials,
+project path, Docker network and Radio France API secret using Compose. The
+optional fixed episode fixture is mounted for integration testing. Rebuild the
+download image and recreate Airflow after changing this DAG or its packages.
 
-## Outputs and recovery
-Write individual metadata files under data/episodes/<episode-id>.json and only manifest.json under data/runs/<UTC timestamp>/<show>/download.
-Raw transcripts accumulate under data/transcripts/<episode-id>.json and are referenced
-explicitly by the manifest. No database writes occur. A failed downstream stage leaves
-the cutoff unchanged; another pipeline run reuses existing transcripts. Shared files
-may survive a failed run, but incomplete run metadata is never treated as complete.
-Existing download records are never overwritten. Automatic retries are disabled.
+## Recovery
+No Airflow retries are configured. If acquisition fails, start a new pipeline run.
+Committed episode metadata remains available and the watermark can be safely
+resumed. Subsequent stages are being migrated to the database and cannot yet
+consume this stage's output; the full pipeline is temporarily in transition.
 """,
-    schedule=None,
-    catchup=False,
-    max_active_runs=1,
-    default_args={'retries': 0},
-    tags=['radiofrance', 'download'],
+    schedule=None, catchup=False, max_active_runs=1,
+    default_args={'retries': 0}, tags=['radiofrance', 'download'],
 ) as dag:
     @task
-    def prepare_download(run_id: str, params: Mapping[str, str] | None = None) -> str:
-        """Validate mounts and return an output-folder name derived from run_id.
+    def prepare_download(params: Mapping[str, object]) -> None:
+        """Validate the run ID, show, Docker host path and required secret settings.
 
-        Validate optional inclusive Paris dates and selected show/URL/output references and read mount metadata; create no files or network
-        connections. The returned name is a small XCom reference, never secret data.
+        Inputs are parent DAG configuration and environment. This task returns no
+        value and performs no database writes, file writes or network requests.
         """
         if not os.environ.get('RF_PROJECT_ROOT') or not Path(HOST).is_absolute():
-            raise ValueError('Run bash airflow/configure and recreate the Airflow container')
-        if SELECTION and (Path(SELECTION).is_absolute() or '..' in Path(SELECTION).parts):
-            raise ValueError('RF_EPISODE_SELECTION must be a project-relative fixture path')
-        if not OUTPUT.is_dir():
-            raise ValueError('Download output mount is missing')
+            raise ValueError('Configure an absolute host project path')
         if not os.environ.get('RF_DATABASE_PASSWORD'):
-            raise ValueError('RF_DATABASE_PASSWORD is required for the application database')
-        options = params or {}
-        bounds = date_range(options.get('from_date'), options.get('to_date'))
-        if SELECTION and (bounds['from_date'] or bounds['to_date']):
-            raise ValueError('Date ranges cannot be combined with a fixed episode selection')
-        show = options.get('show', SHOW)
-        url = options.get('show_url') or f'https://www.radiofrance.fr/{SHOWS.get(show, "")}/podcasts/{show}'
-        if show_url(url)['slug'] != show:
-            raise ValueError('Programme URL does not match selected show')
-        folder = options.get('output_folder') or f'{run_folder(run_id)}/{show}/download'
-        if not re.fullmatch(r'[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*', folder):
-            raise ValueError('Invalid download output folder')
-        return folder
+            raise ValueError('RF_DATABASE_PASSWORD is required')
+        if SELECTION and (Path(SELECTION).is_absolute() or '..' in Path(SELECTION).parts):
+            raise ValueError('RF_EPISODE_SELECTION must be a project-relative path')
+        if not str(params.get('database_run_id') or '').isdigit() or int(str(params['database_run_id'])) < 1:
+            raise ValueError('A positive database_run_id is required')
+        if not params.get('show'):
+            raise ValueError('A selected show is required')
 
-    @task
-    def verify_download(folder: str, params: Mapping[str, str] | None = None) -> None:
-        """Read and verify completed files in the shared output mount; log their path.
-
-        Input is the folder name from prepare_download. No files are modified;
-        missing or corrupt artifacts fail the task. No value is returned.
-        """
-        directory = OUTPUT / folder
-        verify_artifacts(directory, (params or {}).get('show', SHOW))
-        print(f'Verified download: data/runs/{folder}/manifest.json')
-
-    folder = prepare_download()  # pyright: ignore[reportCallIssue]
+    ready = prepare_download()  # pyright: ignore[reportCallIssue]
     download = DockerOperator(
-        task_id='download',
-        image='radiofrance-download:dev',
-        docker_url='unix://var/run/docker.sock',
-        api_version='auto',
-        command=['--show', "{{ params.get('show', '" + SHOW + "') }}",
-                 '--show-url', "{{ params.get('show_url') or 'https://www.radiofrance.fr/" + SHOWS.get(SHOW, '') + '/podcasts/' + SHOW + "' }}",
-                 '--output-dir', "/data/runs/{{ ti.xcom_pull(task_ids='prepare_download') }}",
-                 '--data-root', '/data',
-                 '--from-date', "{{ params.get('from_date') or '' }}",
-                 '--to-date', "{{ params.get('to_date') or '' }}",
+        task_id='download', image='radiofrance-download:dev',
+        entrypoint=['python', '-m', 'download.episodes'],
+        command=['--database-run-id', "{{ params.get('database_run_id') or '' }}",
+                 '--show', "{{ params.get('show') or '' }}",
                  '--api-key-file', '/run/secrets/radiofrance-api-key',
                  *(['--episode-selection', '/input/episode-selection.json'] if SELECTION else [])],
-        mounts=[
-            Mount('/data', f'{HOST}/data', type='bind'),
-            Mount('/run/secrets/radiofrance-api-key', f'{HOST}/.OpenAPIKey', type='bind', read_only=True),
-            *([Mount('/input/episode-selection.json', f'{HOST}/{SELECTION}', type='bind', read_only=True)] if SELECTION else []),
-        ],
-        user=f"{os.environ.get('RF_UID', '1000')}:{os.environ.get('RF_GID', '1000')}",
-        mount_tmp_dir=False,
-        environment=dict(DATABASE_ENV),
+        mounts=[Mount('/run/secrets/radiofrance-api-key', f'{HOST}/.OpenAPIKey', type='bind', read_only=True),
+                *([Mount('/input/episode-selection.json', f'{HOST}/{SELECTION}', type='bind', read_only=True)] if SELECTION else [])],
+        environment={'PGHOST': os.environ.get('RF_DATABASE_HOST', 'postgres'),
+                     'PGPORT': os.environ.get('RF_DATABASE_PORT', '5432'),
+                     'PGDATABASE': 'radiofrance', 'PGUSER': 'radiofrance'},
         private_environment={'PGPASSWORD': os.environ.get('RF_DATABASE_PASSWORD', '')},
-        network_mode=NETWORK,
-        mem_limit='1g',
-        auto_remove='force',
-        do_xcom_push=False,
-        doc_md='Run the download image on the Compose network. Read the committed application database watermark in a read-only transaction, then select the incremental delta or explicit Paris date range, skipping committed IDs before transcripts, via the Radio France APIs and publish JSON metadata/transcripts. The API-key file is mounted read-only; the database password is private and never placed in XCom. No database writes occur; nonzero exit fails the task.',
+        user=f"{os.environ.get('RF_UID', '1000')}:{os.environ.get('RF_GID', '1000')}",
+        mount_tmp_dir=False, network_mode=os.environ.get('RF_DOCKER_NETWORK', 'radiofrance_default'),
+        auto_remove='force', do_xcom_push=False, mem_limit='1g',
+        doc_md='Fetch metadata for the selected show, atomically commit each episode and its run membership, '
+               'and select existing in-scope episodes. The API key and database password remain private.',
     )
-    checked = verify_download(folder)  # pyright: ignore[reportArgumentType]
-    _ = folder >> download >> checked
+    _ = ready >> download

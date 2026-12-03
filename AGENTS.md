@@ -17,6 +17,8 @@ other type aliases. Annotate new or modified Python functions.
 
 - Put selection queries, inserts, updates and other meaningful database
   operations in named `.sql` files near the database access layer that uses them.
+- Name database insertion modules and functions with `insert_` (for example,
+  `insert_chunks.py` and `insert_chunk_set`).
 - Keep transaction control and parameter binding in Python.
 - Short, self-explanatory SQL may be inline when a separate file would add
   more indirection than clarity.

@@ -9,7 +9,7 @@ strategy. End the read transaction before doing expensive work, and advance
 `after_episode_id` using the last ID returned. A later invocation starts from
 zero to find work left incomplete by an interrupted run.
 
-`save_chunk_set` takes an idle psycopg2 connection, owns one transaction, and
+`insert_chunk_set` takes an idle psycopg2 connection, owns one transaction, and
 publishes all chunks and their set together. It returns `False` when the set is
 already present and raises on a database failure, leaving no partial set. It
 only accepts selected episodes with non-empty transcripts. A successful save
@@ -24,3 +24,12 @@ run reuses the stored selection and rejects different date bounds. The model ID
 is not populated yet: the existing embedding stage determines its complete
 model configuration, including runtime package versions, inside its container.
 `run_episodes` is populated by the later episode download stage.
+
+`episode_run_context`, `select_existing_episodes` and `insert_episode` support
+metadata download. Each new episode and its run membership are committed in one
+transaction; existing episode provenance is retained. Explicit date runs include
+all episodes in the selected interval. Incremental selection includes unfinished
+work; until the run has a model ID it conservatively includes all existing
+show episodes, because embedding completeness cannot yet be checked precisely.
+The downloader fetches a complete metadata selection before committing oldest
+first, so its watermark remains safe if the process is interrupted.

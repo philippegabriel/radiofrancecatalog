@@ -18,7 +18,7 @@ from radiofrance.libs.date_range import date_range
 from radiofrance.libs.run_metrics import ShowMetrics, show_metrics, describe_metrics, run_totals
 
 from radiofrance.libs.programmes import ProgrammeSelection, read_show_choices
-from radiofrance.database.runs import create_or_get_run
+from radiofrance.libs.database.runs import create_or_get_run
 
 
 class UnboundedMonitorSensor(PythonSensor):
@@ -72,6 +72,9 @@ the multi-select suggestions during parsing; failures leave the DAG available.
 Suggestions are refreshed on the next parse and runtime selection is revalidated.
 
 ## Flow and configuration
+The download stage now commits episode metadata and selection to PostgreSQL.
+The remaining stages have not yet been migrated, so the complete pipeline is
+in transition and cannot currently run end to end.
 select_shows queues one process_episodes run per selected show.
 That coordinator has max_active_runs=1, so only one show's processing chain can
 be active at once. Enable it, the five stage DAGs and this parent. Apply

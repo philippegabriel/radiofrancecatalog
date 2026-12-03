@@ -77,8 +77,10 @@ with DAG(
     description='Internal coordinator: process one explicitly selected show through verified database loading.',
     doc_md="""
 ## Purpose and flow
-Internal single-show coordinator used by radiofrance_pipeline. It runs download,
-chunk, embedding and database child DAGs, waiting for each verification. A separate description embedding DAG reads the
+Internal single-show coordinator used by radiofrance_pipeline. The download DAG now
+commits episode metadata and run membership directly to PostgreSQL. The remaining
+child DAGs still require their migration and the full pipeline is not yet runnable.
+The coordinator currently invokes download, chunk, embedding and database child DAGs. A separate description embedding DAG reads the
 same download metadata before database loading. The database stage imports both
 vector kinds together, transactionally; the backfill commands are independent. Exactly
 one coordinator run may be active, so selected shows process sequentially even

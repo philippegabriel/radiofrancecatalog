@@ -6,8 +6,8 @@ from uuid import uuid4
 
 import psycopg2
 
-from radiofrance.database import find_episodes_needing_chunks, save_chunk_set
-from radiofrance.database.chunks import ChunkRecord
+from radiofrance.libs.database import find_episodes_needing_chunks, insert_chunk_set
+from radiofrance.libs.database.insert_chunks import ChunkRecord
 
 
 @unittest.skipUnless('RF_TEST_DATABASE_DSN' in os.environ, 'use bash services/database/test/test-loader')
@@ -56,17 +56,17 @@ class ProcessingAccessTests(unittest.TestCase):
                                                       after_episode_id=first, limit=1), [second])
         self.connection.rollback()
         with self.assertRaises(psycopg2.IntegrityError):
-            save_chunk_set(self.connection, self.run_id, first, self.strategy,
+            insert_chunk_set(self.connection, self.run_id, first, self.strategy,
                            [chunk, {**chunk, 'end_seq': 99}])
         self.assertEqual(find_episodes_needing_chunks(self.connection, self.run_id, self.strategy), [first, second])
         self.connection.rollback()
-        self.assertTrue(save_chunk_set(self.connection, self.run_id, first, self.strategy, [chunk]))
-        self.assertFalse(save_chunk_set(self.connection, self.run_id, first, self.strategy, [chunk]))
+        self.assertTrue(insert_chunk_set(self.connection, self.run_id, first, self.strategy, [chunk]))
+        self.assertFalse(insert_chunk_set(self.connection, self.run_id, first, self.strategy, [chunk]))
         with self.assertRaises(ValueError):
-            save_chunk_set(self.connection, self.run_id, outside, self.strategy, [chunk])
+            insert_chunk_set(self.connection, self.run_id, outside, self.strategy, [chunk])
         self.assertEqual(find_episodes_needing_chunks(self.connection, self.run_id, self.strategy), [second])
         with self.assertRaises(ValueError):
-            save_chunk_set(self.connection, self.run_id, second, self.strategy, [chunk])
+            insert_chunk_set(self.connection, self.run_id, second, self.strategy, [chunk])
         self.connection.rollback()
         with self.connection.cursor() as cursor:
             cursor.execute('SELECT chunk_count, created_run_id FROM chunk_set WHERE episode_id=%s', (first,))

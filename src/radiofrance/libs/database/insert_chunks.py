@@ -17,7 +17,7 @@ class ChunkRecord(TypedDict):
 
 def _sql(name: str) -> str:
     """Load a checked-in, parameterized statement from this package."""
-    return files('radiofrance.database').joinpath('sql', f'{name}.sql').read_text(encoding='utf-8')
+    return files('radiofrance.libs.database').joinpath('sql', f'{name}.sql').read_text(encoding='utf-8')
 
 
 def find_episodes_needing_chunks(connection: Connection, run_id: int, strategy_id: int,
@@ -34,7 +34,7 @@ def find_episodes_needing_chunks(connection: Connection, run_id: int, strategy_i
         return [int(row[0]) for row in cursor.fetchall()]
 
 
-def save_chunk_set(connection: Connection, run_id: int, episode_id: int, strategy_id: int,
+def insert_chunk_set(connection: Connection, run_id: int, episode_id: int, strategy_id: int,
                    chunks: list[ChunkRecord]) -> bool:
     """Atomically publish a complete chunk set; return False if it already exists.
 
@@ -43,7 +43,7 @@ def save_chunk_set(connection: Connection, run_id: int, episode_id: int, strateg
     set and all of its chunks. Existing sets are immutable and never overwritten.
     """
     if connection.status != STATUS_READY:
-        raise ValueError('save_chunk_set requires an idle connection')
+        raise ValueError('insert_chunk_set requires an idle connection')
     with connection:
         with connection.cursor() as cursor:
             cursor.execute(_sql('insert_chunk_set'), (episode_id, strategy_id, len(chunks), run_id, run_id, episode_id))

@@ -1,3 +1,23 @@
+# Episode download migration
+
+The Airflow download DAG now calls `python -m download.episodes` with a database
+run ID and show. It commits metadata and run membership to PostgreSQL, one
+transaction per episode. It reads the API secret from a runtime-mounted file and
+the database connection from standard libpq environment variables. The full
+pipeline remains in transition until transcript and later stages are migrated.
+
+To recover from failure, start a new pipeline run. Episode metadata is fetched
+before publication and committed oldest first, so a restart can safely use the
+committed watermark, including episodes sharing its second. Explicit date runs
+include all existing episodes within their bounds. When the run has no model ID,
+incremental runs conservatively select all existing episodes of the show as
+well; later stages determine which work is needed.
+
+## Previous file-based download job
+
+The instructions below describe `download.job`, retained temporarily while the
+remaining stages are migrated. They do not describe the current Airflow DAG.
+
 For the current directory layout and upgrade commands, see [pipeline storage](../../docs/storage.md).
 
 # Download stage

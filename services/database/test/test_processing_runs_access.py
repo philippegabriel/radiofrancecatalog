@@ -7,7 +7,7 @@ from uuid import uuid4
 
 import psycopg2
 
-from radiofrance.database.runs import create_or_get_run
+from radiofrance.libs.database.runs import create_or_get_run
 from radiofrance.libs.programmes import ProgrammeSelection
 
 

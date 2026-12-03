@@ -17,7 +17,7 @@ class ProcessingRun(TypedDict):
 
 
 def _sql(name: str) -> str:
-    return files('radiofrance.database').joinpath('sql', f'{name}.sql').read_text(encoding='utf-8')
+    return files('radiofrance.libs.database').joinpath('sql', f'{name}.sql').read_text(encoding='utf-8')
 
 
 def create_or_get_run(dsn: str, airflow_run_id: str, selection: ProgrammeSelection,
