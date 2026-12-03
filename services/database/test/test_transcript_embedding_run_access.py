@@ -9,11 +9,11 @@ from uuid import uuid4
 
 import psycopg2
 
-from embedding.database_job import embed_episodes, model_identity
+from embedding.transcript_database_job import embed_episodes, model_identity
 from radiofrance.libs.catalogue import CatalogueRow
 from radiofrance.libs.database.insert_chunks import insert_chunk_set
 from radiofrance.libs.database.insert_episodes import insert_episode
-from radiofrance.libs.database.insert_embeddings import insert_embedding_set, register_run_model
+from radiofrance.libs.database.insert_transcript_embeddings import insert_embedding_set, register_run_model
 from radiofrance.libs.database.insert_transcripts import insert_transcript
 from radiofrance.libs.database.runs import create_or_get_run
 from radiofrance.libs.programmes import ProgrammeSelection

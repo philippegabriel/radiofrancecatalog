@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).parent.parent / 'dags'))
-import radiofrance_embedding as dag_module
+import radiofrance_transcript_embedding as dag_module
 
 
 class EmbeddingDagTests(unittest.TestCase):
@@ -15,7 +15,7 @@ class EmbeddingDagTests(unittest.TestCase):
         """Use the embedding image, database command, private credentials and read-only model."""
         self.assertEqual(dag_module.dag.task_ids, ['prepare_embedding', 'embed'])
         operator = dag_module.embed
-        self.assertEqual(operator.entrypoint, ['python', '-m', 'embedding.database_job'])
+        self.assertEqual(operator.entrypoint, ['python', '-m', 'embedding.transcript_database_job'])
         self.assertEqual(operator.retries, 0)
         self.assertFalse(operator.do_xcom_push)
         self.assertNotIn('PGPASSWORD', operator.environment)

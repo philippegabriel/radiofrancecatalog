@@ -48,3 +48,9 @@ the same compatibility fields as equivalent even when they have extra runtime
 metadata. The legacy rows and vectors are retained. `select_embedding_texts`
 reconstructs validated chunk text, and `insert_embedding_set` commits a complete
 episode's vectors and set together.
+
+Description embeddings have a separate compatibility identity because they use
+`title: {title} | text: {description}`. The description stage verifies its base
+model against the run's transcript model, selects missing or stale description
+vectors and locks the selected episode while checking and saving the source text
+and vector. Compatible legacy model rows and unchanged vectors are reused.

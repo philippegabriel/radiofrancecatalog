@@ -199,14 +199,14 @@ def load_episode(cursor: Cursor, episode: Episode, identity: int, strategy: int,
     elif tuple(existing) != expected_chunks:
         raise ValueError('Conflicting immutable chunks')
     expected_embeddings = (len(embeddings),)
-    execute(cursor, 'embedding_set_lookup', (identity, strategy, model))
+    execute(cursor, 'transcript_embedding_set_lookup', (identity, strategy, model))
     existing = cursor.fetchone()
     if existing is None and verify_only:
         raise ValueError('Previously imported embedding set is missing')
     if existing is None:
-        execute(cursor, 'embedding_set', (identity, strategy, model, *expected_embeddings))
+        execute(cursor, 'transcript_embedding_set', (identity, strategy, model, *expected_embeddings))
         for row in embeddings:
-            execute(cursor, 'embedding', (identity, strategy, model, row['chunk_index'], canonical(row['embedding'])))
+            execute(cursor, 'transcript_embedding', (identity, strategy, model, row['chunk_index'], canonical(row['embedding'])))
     elif tuple(existing) != expected_embeddings:
         raise ValueError('Conflicting immutable embeddings')
     execute(cursor, 'verify', (identity, identity, strategy, identity, strategy, model))

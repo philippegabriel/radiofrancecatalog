@@ -11,7 +11,7 @@ from docker.types import Mount
 CACHE_HOST = os.environ.get('RF_HF_HUB_CACHE', '')
 
 with DAG(
-    dag_id='radiofrance_embedding',
+    dag_id='radiofrance_transcript_embedding',
     description='Generate and commit complete episode transcript embedding sets.',
     doc_md="""
 ## Purpose and flow
@@ -29,8 +29,8 @@ this DAG and its parent must be enabled. The model cache is mounted read-only.
 ## Recovery
 No automatic retries are configured. Each complete episode is committed in one
 transaction. If a task fails, start a new pipeline run: completed sets are skipped
-and an interrupted episode is regenerated. The description embedding stage still
-requires migration, so the full pipeline is temporarily in transition.
+and an interrupted episode is regenerated. The old final loader still requires
+removal, so the full pipeline is temporarily in transition.
 """,
     schedule=None, catchup=False, max_active_runs=1, default_args={'retries': 0},
     tags=['radiofrance', 'embedding'],
@@ -55,7 +55,7 @@ requires migration, so the full pipeline is temporarily in transition.
     ready = prepare_embedding()  # pyright: ignore[reportCallIssue]
     embed = DockerOperator(
         task_id='embed', image='radiofrance-embedding:dev',
-        entrypoint=['python', '-m', 'embedding.database_job'],
+        entrypoint=['python', '-m', 'embedding.transcript_database_job'],
         command=['--database-run-id', "{{ params.get('database_run_id') or '' }}",
                  '--show', "{{ params.get('show') or '' }}"],
         mounts=[Mount('/home/embedding/.cache/huggingface/hub', CACHE_HOST or '/not-configured-hf-cache',

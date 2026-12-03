@@ -250,7 +250,7 @@ References: [Airflow quick start](https://airflow.apache.org/docs/apache-airflow
 
 ## Embedding stage
 
-The next manual stage is `radiofrance_embedding`. Build its image, download
+The next manual stage is `radiofrance_transcript_embedding`. Build its image, download
 the pinned Google model with `hf download`, and set `RF_HF_HUB_CACHE` in `.env`
 before recreating Compose. See [jobs/embedding/README.md](../jobs/embedding/README.md)
 for the cache setup, direct container command, chunk-run parameter and output
@@ -280,7 +280,7 @@ Enable these seven DAGs:
 - `process_episodes`
 - `radiofrance_download`
 - `radiofrance_chunk`
-- `radiofrance_embedding`
+- `radiofrance_transcript_embedding`
 - `radiofrance_description_embedding`
 - `radiofrance_database`
 

@@ -13,7 +13,7 @@ from airflow.sdk.definitions.param import ParamsDict
 from airflow.providers.standard.operators.trigger_dagrun import TriggerDagRunOperator
 
 
-type Stage = Literal['download', 'transcript', 'chunk', 'embedding', 'description_embedding', 'database']
+type Stage = Literal['download', 'transcript', 'chunk', 'transcript_embedding', 'description_embedding', 'database']
 
 
 class StageRun(TypedDict):
@@ -26,7 +26,7 @@ class PipelineRuns(TypedDict):
     download: StageRun
     transcript: StageRun
     chunk: StageRun
-    embedding: StageRun
+    transcript_embedding: StageRun
     database: StageRun
     show_url: str
 
@@ -83,9 +83,9 @@ commits episode metadata and run membership directly to PostgreSQL; the transcri
 DAG commits each successful transcript check, and chunking commits each complete
 chunk set. The remaining
 child DAGs still require their migration and the full pipeline is not yet runnable.
-The coordinator currently invokes download, transcript, chunk, embedding and database child DAGs. A separate description embedding DAG reads the
-same download metadata before database loading. The database stage imports both
-vector kinds together, transactionally; the backfill commands are independent. Exactly
+The coordinator invokes download, transcript, chunk, transcript embedding and
+description embedding child DAGs. The old database loader is still present and
+requires removal; until then the full pipeline is in transition. Exactly
 one coordinator run may be active, so selected shows process sequentially even
 though the parent queues all requests. A failed show does not reset committed
 work; other queued shows can still run, and the parent reports any failure.
@@ -94,7 +94,7 @@ work; other queued shows can still run, and the parent reports any failure.
 The parent supplies show and show_url from the show registry, plus optional
 from_date/to_date inclusive Paris broadcast dates, and the application database run ID.
 The run ID is forwarded to stage DAGs for their future database-backed processing;
-the description embedding stage still uses manifests during this transition.
+all migrated stages use the database run selection.
 Validate the range before triggering any stages; episode and transcript stages
 use the database run selection. This DAG and
 all six stages must be enabled. Both embedding stages use an offline, read-only
@@ -110,7 +110,7 @@ triggerers must be running. Automatic retries and child resets are disabled.
 
 ## Outputs
 Episode metadata, transcripts and complete chunk sets are committed to the application
-database. The description embedding stage still expects file manifests and needs migration
+database. The final database loader still expects file manifests and must be removed
 before the complete pipeline can run. This DAG does not export HTML; the parent
 does so once after all selected shows succeed. See docs/storage.md.
 """,
@@ -143,7 +143,7 @@ does so once after all selected shows succeed. See docs/storage.md.
         return {'description_embedding': run_reference(run_id, 'description_embedding', show),
             'show_url': url, 'download': run_reference(run_id, 'download', show),
             'transcript': run_reference(run_id, 'transcript', show), 'chunk': run_reference(run_id, 'chunk', show),
-            'embedding': run_reference(run_id, 'embedding', show), 'database': run_reference(run_id, 'database', show)}
+            'transcript_embedding': run_reference(run_id, 'transcript_embedding', show), 'database': run_reference(run_id, 'database', show)}
 
     references = prepare_pipeline()  # pyright: ignore[reportCallIssue]
     download = stage_operator('download', {'from_date': "{{ params.get('from_date') or '' }}",
@@ -151,10 +151,8 @@ does so once after all selected shows succeed. See docs/storage.md.
         'output_folder': "{{ ti.xcom_pull(task_ids='prepare_pipeline')['download']['folder'] }}"})
     transcript = stage_operator('transcript', {'show': '{{ params.show }}'})
     chunk = stage_operator('chunk', {'show': '{{ params.show }}'})
-    embedding = stage_operator('embedding', {'show': '{{ params.show }}'})
-    description_embedding = stage_operator('description_embedding', {'show': '{{ params.show }}',
-        'download_run': "{{ ti.xcom_pull(task_ids='prepare_pipeline')['download']['folder'] }}",
-        'output_folder': "{{ ti.xcom_pull(task_ids='prepare_pipeline')['description_embedding']['folder'] }}"})
+    transcript_embedding = stage_operator('transcript_embedding', {'show': '{{ params.show }}'})
+    description_embedding = stage_operator('description_embedding', {'show': '{{ params.show }}'})
     database = stage_operator('database', {'description_run': "{{ ti.xcom_pull(task_ids='prepare_pipeline')['description_embedding']['folder'] }}",
-        'embedding_run': "{{ ti.xcom_pull(task_ids='prepare_pipeline')['embedding']['folder'] }}"})
-    _ = references >> download >> transcript >> chunk >> embedding >> description_embedding >> database
+        'embedding_run': "{{ ti.xcom_pull(task_ids='prepare_pipeline')['transcript_embedding']['folder'] }}"})
+    _ = references >> download >> transcript >> chunk >> transcript_embedding >> description_embedding >> database

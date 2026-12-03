@@ -10,7 +10,7 @@ import psycopg2
 from embedding.transcript_embedding import (DIMENSIONS, DOCUMENT_PREFIX, MAX_TOKENS, MODEL_ID,
     MODEL_REVISION, QUERY_PREFIX, SentenceEncoder, cached_snapshot, default_model_cache, verify_model)
 from radiofrance.libs.database.insert_chunks import chunking_strategy
-from radiofrance.libs.database.insert_embeddings import (EmbeddingIdentity, find_episodes_needing_embeddings,
+from radiofrance.libs.database.insert_transcript_embeddings import (EmbeddingIdentity, find_episodes_needing_embeddings,
     insert_embedding_set, register_run_model, select_embedding_texts)
 
 

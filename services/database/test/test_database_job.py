@@ -19,7 +19,7 @@ import psycopg2
 from chunking.job import run_chunking
 import database_loader.job as job
 from embedding.transcript_embedding import run_embedding, write_json
-from jobs.embedding.test import test_embedding_job as fixtures
+from jobs.embedding.test import test_transcript_embedding_job as fixtures
 from radiofrance.libs.catalogue import CatalogueRow
 from radiofrance.libs.storage import CHUNK_DIRECTORY
 from radiofrance.libs.types import Transcript

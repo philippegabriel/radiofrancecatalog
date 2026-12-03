@@ -29,11 +29,11 @@ class PipelineTests(unittest.TestCase):
         import radiofrance_download
         import radiofrance_chunk
         import radiofrance_transcript
-        import radiofrance_embedding
+        import radiofrance_transcript_embedding
         import radiofrance_description_embedding
         import radiofrance_database
         for dag in (parent.dag, pipeline.dag, radiofrance_download.dag, radiofrance_transcript.dag, radiofrance_chunk.dag,
-                    radiofrance_embedding.dag, radiofrance_description_embedding.dag, radiofrance_database.dag):
+                    radiofrance_transcript_embedding.dag, radiofrance_description_embedding.dag, radiofrance_database.dag):
             self.assertIsNone(dag.dagrun_timeout, dag.dag_id)
             for operator in dag.tasks:
                 self.assertIsNone(operator.execution_timeout, f'{dag.dag_id}.{operator.task_id}')
@@ -96,9 +96,9 @@ class PipelineTests(unittest.TestCase):
 
     def test_order_waiting_and_failure_boundaries(self) -> None:
         """Serialize a whole show, defer stage waits, and never reset existing child runs."""
-        self.assertEqual(pipeline.dag.task_ids, ['prepare_pipeline', 'download', 'transcript', 'chunk', 'embedding', 'description_embedding', 'database'])
+        self.assertEqual(pipeline.dag.task_ids, ['prepare_pipeline', 'download', 'transcript', 'chunk', 'transcript_embedding', 'description_embedding', 'database'])
         previous = 'prepare_pipeline'
-        for operator in (pipeline.download, pipeline.transcript, pipeline.chunk, pipeline.embedding, pipeline.description_embedding, pipeline.database):
+        for operator in (pipeline.download, pipeline.transcript, pipeline.chunk, pipeline.transcript_embedding, pipeline.description_embedding, pipeline.database):
             self.assertEqual(operator.upstream_task_ids, {previous})
             self.assertTrue(operator.wait_for_completion)
             self.assertTrue(operator.deferrable)
@@ -119,16 +119,16 @@ class PipelineTests(unittest.TestCase):
         self.assertNotEqual(state['chunk']['folder'], other['chunk']['folder'])
         stages: list[tuple[pipeline.TriggerDagRunOperator, pipeline.Stage]] = [
             (pipeline.download, 'download'), (pipeline.transcript, 'transcript'), (pipeline.chunk, 'chunk'),
-            (pipeline.embedding, 'embedding'), (pipeline.description_embedding, 'description_embedding'), (pipeline.database, 'database')]
+            (pipeline.transcript_embedding, 'transcript_embedding'), (pipeline.description_embedding, 'description_embedding'), (pipeline.database, 'database')]
         for operator, stage in stages:
             rendered = copy.copy(operator)
             rendered.render_template_fields({'ti': XcomReader(state), 'params': params})
             self.assertEqual(rendered.trigger_run_id, state[stage]['run_id'])
             assert rendered.conf is not None
-            if operator.task_id not in ('database', 'transcript', 'chunk', 'embedding'):
+            if operator.task_id not in ('database', 'transcript', 'chunk', 'transcript_embedding', 'description_embedding'):
                 self.assertEqual(rendered.conf['show'], 'new-show')
                 self.assertEqual(rendered.conf['output_folder'], state[stage]['folder'])
-        self.assertEqual(pipeline.description_embedding.upstream_task_ids, {'embedding'})
+        self.assertEqual(pipeline.description_embedding.upstream_task_ids, {'transcript_embedding'})
         self.assertEqual(pipeline.database.upstream_task_ids, {'description_embedding'})
         self.assertEqual(pipeline.description_embedding.trigger_dag_id, 'radiofrance_description_embedding')
         self.assertEqual(parent.catalogue.command, ['--output-dir', '/data/catalogue', '--replace'])

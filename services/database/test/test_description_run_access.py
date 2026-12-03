@@ -1,0 +1,118 @@
+"""Test description embedding compatibility and restart on a disposable database."""
+
+from contextlib import closing
+import json
+import os
+from pathlib import Path
+import unittest
+from uuid import uuid4
+
+import psycopg2
+
+from embedding.transcript_database_job import model_identity as transcript_identity
+from embedding.description_database_job import embed_descriptions, model_identity
+from radiofrance.libs.catalogue import CatalogueRow
+from radiofrance.libs.database.insert_description_embeddings import PendingDescription, insert_description_embedding, register_description_model
+from radiofrance.libs.database.insert_transcript_embeddings import register_run_model
+from radiofrance.libs.database.insert_episodes import insert_episode
+from radiofrance.libs.database.runs import create_or_get_run
+from radiofrance.libs.programmes import ProgrammeSelection
+
+
+class FakeEncoder:
+    """Return deterministic vectors and optionally fail on an invocation."""
+    def __init__(self, fail_on: int = 0) -> None:
+        self.calls = 0
+        self.fail_on = fail_on
+        self.documents: list[str] = []
+
+    def encode_formatted(self, formatted: list[str]) -> list[list[float]]:
+        self.calls += 1
+        if self.calls == self.fail_on:
+            raise RuntimeError('interrupted')
+        self.documents.extend(formatted)
+        return [[1.0] + [0.0] * 255 for _ in formatted]
+
+
+@unittest.skipUnless('RF_TEST_DATABASE_DSN' in os.environ, 'use bash services/database/test/test-loader')
+class DescriptionRunTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.dsn = os.environ['RF_TEST_DATABASE_DSN']
+        self.shows = ['test-' + uuid4().hex for _ in range(2)]
+        selection: ProgrammeSelection = {'shows': [], 'all_enabled': False, 'new_show_url': [
+            f'https://www.radiofrance.fr/franceculture/podcasts/{show}' for show in self.shows]}
+        self.runs = [create_or_get_run(self.dsn, 'test-' + str(uuid4()), selection, None, None)['id'] for _ in range(2)]
+        self.episodes: list[int] = []
+        with closing(psycopg2.connect(self.dsn)) as connection:
+            for run in self.runs:
+                register_run_model(connection, run, transcript_identity())
+            for show, description in [(self.shows[0], 'description one'), (self.shows[0], 'description two'),
+                                      (self.shows[0], 'description three'), (self.shows[0], '   '),
+                                      (self.shows[1], 'other show')]:
+                row: CatalogueRow = {'id': f'{uuid4()}_5', 'show': show, 'published_ts': 100,
+                    'published_iso': '', 'title': 'title', 'description': description, 'web_url': '',
+                    'podcast_title': '', 'podcast_url': '', 'player_url': ''}
+                episode_id = insert_episode(connection, self.runs[0], show, row)
+                insert_episode(connection, self.runs[1], show, row)
+                self.episodes.append(episode_id)
+            legacy = {**model_identity(), 'runtime': 'sentence-transformers', 'batch_size': 20, 'threads': 8}
+            with connection, connection.cursor() as cursor:
+                cursor.execute('INSERT INTO embedding_model(configuration) VALUES (%s::jsonb) RETURNING id', (json.dumps(legacy),))
+                self.legacy: int = cursor.fetchone()[0]
+                cursor.execute('INSERT INTO episode_embedding(episode_id,model_id,source_title,source_description,embedding,created_run_id) VALUES (%s,%s,%s,%s,%s::vector,%s)',
+                    (self.episodes[0], self.legacy, 'title', 'description one', json.dumps([1.0] + [0.0] * 255), self.runs[0]))
+
+    def tearDown(self) -> None:
+        with closing(psycopg2.connect(self.dsn)) as connection, connection, connection.cursor() as cursor:
+            cursor.execute('DELETE FROM episode_embedding WHERE episode_id=ANY(%s)', (self.episodes,))
+            cursor.execute('DELETE FROM run_episodes WHERE run_id=ANY(%s)', (self.runs,))
+            cursor.execute('DELETE FROM episodes WHERE episode_id=ANY(%s)', (self.episodes,))
+            cursor.execute('DELETE FROM episode_identity WHERE id=ANY(%s)', (self.episodes,))
+            cursor.execute('DELETE FROM run_shows WHERE run_id=ANY(%s)', (self.runs,))
+            cursor.execute('DELETE FROM runs WHERE id=ANY(%s)', (self.runs,))
+            cursor.execute('DELETE FROM embedding_model WHERE id=%s', (self.legacy,))
+            cursor.execute('DELETE FROM shows WHERE slug=ANY(%s)', (self.shows,))
+
+    def test_legacy_reuse_restart_and_show_isolation(self) -> None:
+        """Keep matching legacy vectors and restart only missing work for this show."""
+        encoder = FakeEncoder(fail_on=2)
+        with self.assertRaisesRegex(RuntimeError, 'interrupted'):
+            embed_descriptions(self.runs[0], self.shows[0], Path('/unused'), self.dsn,
+                               encoder=encoder, batch_size=1, page_size=1)
+        retry = FakeEncoder()
+        self.assertEqual(embed_descriptions(self.runs[1], self.shows[0], Path('/unused'), self.dsn,
+                                            encoder=retry, threads=8, batch_size=2), 1)
+        self.assertEqual(retry.documents, ['title: title | text: description three'])
+        with closing(psycopg2.connect(self.dsn)) as connection, connection.cursor() as cursor:
+            cursor.execute('SELECT episode_id,model_id,created_run_id FROM episode_embedding WHERE episode_id=ANY(%s) ORDER BY episode_id', (self.episodes,))
+            rows = cursor.fetchall()
+            self.assertEqual(len(rows), 3)
+            self.assertEqual(rows[0][1], self.legacy)
+            self.assertEqual([row[2] for row in rows], [self.runs[0], self.runs[0], self.runs[1]])
+
+    def test_changed_text_during_encoding_is_not_published(self) -> None:
+        """A stale snapshot is rejected before writing its vector."""
+        item: PendingDescription = {'episode_id': self.episodes[1], 'title': 'old', 'description': 'description two'}
+        with closing(psycopg2.connect(self.dsn)) as connection:
+            model = register_description_model(connection, model_identity())
+            with self.assertRaisesRegex(ValueError, 'description changed'):
+                insert_description_embedding(connection, self.runs[0], self.shows[0], item,
+                                             model, model_identity(), [1.0] + [0.0] * 255)
+            with connection.cursor() as cursor:
+                cursor.execute('SELECT count(*) FROM episode_embedding WHERE episode_id=%s', (self.episodes[1],))
+                self.assertEqual(cursor.fetchone()[0], 0)
+
+    def test_changed_source_updates_legacy_vector(self) -> None:
+        """A changed description replaces the compatible legacy row in place."""
+        with closing(psycopg2.connect(self.dsn)) as connection, connection, connection.cursor() as cursor:
+            cursor.execute("UPDATE episodes SET description='revised' WHERE episode_id=%s", (self.episodes[0],))
+        encoder = FakeEncoder()
+        embed_descriptions(self.runs[1], self.shows[0], Path('/unused'), self.dsn, encoder=encoder)
+        self.assertIn('title: title | text: revised', encoder.documents)
+        with closing(psycopg2.connect(self.dsn)) as connection, connection.cursor() as cursor:
+            cursor.execute('SELECT model_id,source_description,created_run_id FROM episode_embedding WHERE episode_id=%s', (self.episodes[0],))
+            self.assertEqual(cursor.fetchall(), [(self.legacy, 'revised', self.runs[1])])
+
+
+if __name__ == '__main__':
+    unittest.main()

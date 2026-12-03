@@ -9,7 +9,7 @@ UI access, fixed `.env` login credentials, persistence and troubleshooting.
 | `radiofrance_smoke` | Check scheduling and persistent output |
 | `radiofrance_download` | Download catalogue updates and transcripts |
 | `radiofrance_chunk` | Chunk a selected completed download run |
-| `radiofrance_embedding` | Generate normalized 256D EmbeddingGemma 2 vectors |
+| `radiofrance_transcript_embedding` | Generate normalized 256D EmbeddingGemma 2 vectors |
 | `radiofrance_database` | Load a selected embedding run and verify committed records |
 | `radiofrance_pipeline` | Coordinate all four stages from download through verified database loading |
 

@@ -1,6 +1,6 @@
 # Database-backed transcript embeddings
 
-`radiofrance_embedding` now runs `python -m embedding.database_job` with the
+`radiofrance_transcript_embedding` now runs `python -m embedding.transcript_database_job` with the
 application database run ID and show. It reads selected chunk text from
 PostgreSQL, loads the offline model once when needed, and commits a complete
 embedding set per episode. Start a new pipeline run after failure; complete sets
@@ -91,7 +91,7 @@ Use your actual cache path if customized. An explicit host path is needed becaus
 Airflow launches a sibling container through the host Docker daemon.
 The cache is mounted in the processing container only.
 
-Enable and trigger `radiofrance_embedding` with a completed chunk run:
+Enable and trigger `radiofrance_transcript_embedding` with a completed chunk run:
 
 ```json
 {"chunk_run": "2026-11-03_14-30-00-000000Z"}
@@ -126,7 +126,7 @@ Existing custom model directories are left untouched.
 ## Checks
 
 ```bash
-uv run --locked --group test python -m unittest jobs.embedding.test.test_embedding_job airflow/test/test_embedding.py
+uv run --locked --group test python -m unittest jobs.embedding.test.test_transcript_embedding_job airflow/test/test_transcript_embedding.py
 uv run --locked --group test pyright
 ```
 
@@ -138,3 +138,14 @@ The standard-cache native integration run processed all 253 sample chunks across
 12 episodes offline. Its vectors exactly matched the previous FP32 output.
 The generated evidence was removed during data cleanup. These figures describe
 that historical native validation; Docker execution was not checked at that time.
+
+## Database-backed description embeddings
+
+`radiofrance_description_embedding` invokes
+`python -m embedding.description_database_job` in the same embedding image.
+It selects nonblank descriptions in the database run, reuses compatible vectors
+whose saved title and description match, and commits each new vector with its
+source text. The description document template has its own compatibility identity;
+its base model must match the transcript model registered for the run. Thread and
+batch settings do not change that identity. If metadata changes during encoding,
+the result is rejected. After failure, start a new pipeline run to continue.

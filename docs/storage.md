@@ -104,7 +104,7 @@ and rollback commands. It preserves catalogue data and Airflow history.
 
 Rebuild the images using the upgrade commands above. Enable these seven DAGs:
 `radiofrance_pipeline`, `process_episodes`, `radiofrance_download`,
-`radiofrance_chunk`, `radiofrance_embedding`, `radiofrance_description_embedding`, and `radiofrance_database`.
+`radiofrance_chunk`, `radiofrance_transcript_embedding`, `radiofrance_description_embedding`, and `radiofrance_database`.
 Trigger the parent and fill its selection form. The internal show coordinator
 has `max_active_runs=1`, which serializes complete show chains, including across
 manual coordinator runs. Parent mapped tasks can all be deferred, but this does
@@ -148,7 +148,7 @@ radiofrance_pipeline
     process_episodes           child DAG: one active show run at a time
       radiofrance_download
       radiofrance_chunk
-      radiofrance_embedding
+      radiofrance_transcript_embedding
       radiofrance_description_embedding
       radiofrance_database
   catalogue                    task: refresh HTML after all shows succeed

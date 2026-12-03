@@ -72,12 +72,12 @@ the multi-select suggestions during parsing; failures leave the DAG available.
 Suggestions are refreshed on the next parse and runtime selection is revalidated.
 
 ## Flow and configuration
-The download stage now commits episode metadata and selection to PostgreSQL.
-The remaining stages have not yet been migrated, so the complete pipeline is
-in transition and cannot currently run end to end.
+The download, transcript, chunk and embedding stages now commit to PostgreSQL.
+The old final loader still requires removal, so the complete pipeline is in
+transition and cannot currently run end to end.
 select_shows queues one process_episodes run per selected show.
 That coordinator has max_active_runs=1, so only one show's processing chain can
-be active at once. Enable it, the five stage DAGs and this parent. Apply
+be active at once. Enable it, the six stage DAGs and this parent. Apply
  the upgrades in services/database/CATALOGUE_NAMES_MIGRATION.md to existing databases and rebuild
 the affected images. Fresh databases create the registry before episodes.
 Compose provides application DB credentials and Docker/model settings.
@@ -88,8 +88,7 @@ corpus references. All stage records use data/runs/<timestamp>/<show>/<stage>.
 Processing and monitoring have no elapsed-time deadline; manual cancellation remains available.
 Successful shows commit independently; a failed show leaves those commits intact
 and does not prevent other already queued shows from running. The parent fails
-if any show fails. Each show generates description vectors from the same download artifacts before
-database loading. Both vector kinds are then imported transactionally. Date bounds
+if any show fails. Both embedding stages commit each episode directly to the database. Date bounds
 apply through download selection. monitor_run reports both embedding stages.
 catalogue runs once only if all selected shows succeed, using
 all committed episodes. A new parent run reuses files and database cutoffs.
