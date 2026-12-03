@@ -135,3 +135,14 @@ Offline tests cover database failure, empty state, same-timestamp IDs, retries,
 JSON validation, atomic publication, container permissions, the full artifact
 chain, database cutoff advancement on commit and a subsequent no-op download.
 Live API and real-model validation use the manual pipeline-integration workflow.
+
+## Transcript stage
+
+The separate `radiofrance_transcript` DAG invokes `python -m download.transcripts`
+in the same download image. It receives the database run ID and show, reads the
+selected episodes in bounded pages, and commits each complete check and its
+segments together. A 404 or a successful empty response becomes an empty
+transcript with `checked_run_id`; other HTTP errors and malformed data fail the
+stage without marking that episode checked. Completed checks are retained when
+the user starts a new pipeline run. Empty successful checks are not automatically
+rechecked; a separate recheck mechanism can be added later.

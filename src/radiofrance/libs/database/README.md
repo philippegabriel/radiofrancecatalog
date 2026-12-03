@@ -33,3 +33,8 @@ work; until the run has a model ID it conservatively includes all existing
 show episodes, because embedding completeness cannot yet be checked precisely.
 The downloader fetches a complete metadata selection before committing oldest
 first, so its watermark remains safe if the process is interrupted.
+
+`find_episodes_needing_transcripts` returns bounded pages of unchecked episodes
+in a run and show. `insert_transcript` atomically records a successful check and
+all segments, leaving an existing non-empty transcript or successful empty check
+unchanged. The transcript job validates the full response before calling it.

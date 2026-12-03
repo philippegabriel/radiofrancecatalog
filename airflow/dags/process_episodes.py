@@ -13,7 +13,7 @@ from airflow.sdk.definitions.param import ParamsDict
 from airflow.providers.standard.operators.trigger_dagrun import TriggerDagRunOperator
 
 
-type Stage = Literal['download', 'chunk', 'embedding', 'description_embedding', 'database']
+type Stage = Literal['download', 'transcript', 'chunk', 'embedding', 'description_embedding', 'database']
 
 
 class StageRun(TypedDict):
@@ -24,6 +24,7 @@ class StageRun(TypedDict):
 class PipelineRuns(TypedDict):
     description_embedding: StageRun
     download: StageRun
+    transcript: StageRun
     chunk: StageRun
     embedding: StageRun
     database: StageRun
@@ -78,9 +79,10 @@ with DAG(
     doc_md="""
 ## Purpose and flow
 Internal single-show coordinator used by radiofrance_pipeline. The download DAG now
-commits episode metadata and run membership directly to PostgreSQL. The remaining
+commits episode metadata and run membership directly to PostgreSQL; the transcript
+DAG commits each successful transcript check. The remaining
 child DAGs still require their migration and the full pipeline is not yet runnable.
-The coordinator currently invokes download, chunk, embedding and database child DAGs. A separate description embedding DAG reads the
+The coordinator currently invokes download, transcript, chunk, embedding and database child DAGs. A separate description embedding DAG reads the
 same download metadata before database loading. The database stage imports both
 vector kinds together, transactionally; the backfill commands are independent. Exactly
 one coordinator run may be active, so selected shows process sequentially even
@@ -91,9 +93,10 @@ work; other queued shows can still run, and the parent reports any failure.
 The parent supplies show and show_url from the show registry, plus optional
 from_date/to_date inclusive Paris broadcast dates, and the application database run ID.
 The run ID is forwarded to stage DAGs for their future database-backed processing;
-the existing stages still use manifests during this transition. Validate the range before
-triggering any stages and pass it only to download; downstream jobs use its manifest. This DAG and
-all five stages must be enabled. Both embedding stages use an offline, read-only
+the existing chunk and embedding stages still use manifests during this transition.
+Validate the range before triggering any stages; episode and transcript stages
+use the database run selection. This DAG and
+all six stages must be enabled. Both embedding stages use an offline, read-only
 model cache without database credentials. They run sequentially to keep memory
 usage bounded. The downloaded selection controls show/date bounds for both. A bounded read-only registry query populates the
 show suggestions during parsing. Suggestions do not restrict newly registered
@@ -138,13 +141,15 @@ data/embeddings/descriptions/<model-and-revision>/256. See docs/storage.md.
         if validate_show_url(url)['slug'] != show:
             raise ValueError('Programme URL does not match show')
         return {'description_embedding': run_reference(run_id, 'description_embedding', show),
-            'show_url': url, 'download': run_reference(run_id, 'download', show), 'chunk': run_reference(run_id, 'chunk', show),
+            'show_url': url, 'download': run_reference(run_id, 'download', show),
+            'transcript': run_reference(run_id, 'transcript', show), 'chunk': run_reference(run_id, 'chunk', show),
             'embedding': run_reference(run_id, 'embedding', show), 'database': run_reference(run_id, 'database', show)}
 
     references = prepare_pipeline()  # pyright: ignore[reportCallIssue]
     download = stage_operator('download', {'from_date': "{{ params.get('from_date') or '' }}",
         'to_date': "{{ params.get('to_date') or '' }}", 'show': '{{ params.show }}', 'show_url': "{{ ti.xcom_pull(task_ids='prepare_pipeline')['show_url'] }}",
         'output_folder': "{{ ti.xcom_pull(task_ids='prepare_pipeline')['download']['folder'] }}"})
+    transcript = stage_operator('transcript', {'show': '{{ params.show }}'})
     chunk = stage_operator('chunk', {'show': '{{ params.show }}',
         'output_folder': "{{ ti.xcom_pull(task_ids='prepare_pipeline')['chunk']['folder'] }}", 'download_run': "{{ ti.xcom_pull(task_ids='prepare_pipeline')['download']['folder'] }}"})
     embedding = stage_operator('embedding', {'show': '{{ params.show }}',
@@ -154,4 +159,4 @@ data/embeddings/descriptions/<model-and-revision>/256. See docs/storage.md.
         'output_folder': "{{ ti.xcom_pull(task_ids='prepare_pipeline')['description_embedding']['folder'] }}"})
     database = stage_operator('database', {'description_run': "{{ ti.xcom_pull(task_ids='prepare_pipeline')['description_embedding']['folder'] }}",
         'embedding_run': "{{ ti.xcom_pull(task_ids='prepare_pipeline')['embedding']['folder'] }}"})
-    _ = references >> download >> chunk >> embedding >> description_embedding >> database
+    _ = references >> download >> transcript >> chunk >> embedding >> description_embedding >> database
