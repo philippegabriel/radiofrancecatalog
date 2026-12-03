@@ -13,7 +13,7 @@ from airflow.sdk.definitions.param import ParamsDict
 from airflow.providers.docker.operators.docker import DockerOperator
 from docker.types import Mount
 
-from radiofrance.jobs.chunk import validate_source, verify_output
+from chunking.job import validate_source, verify_output
 
 
 class ChunkRun(TypedDict):

@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from radiofrance.jobs import description_embedding as job
+from embedding import description_embedding as job
 from tests.test_download_job import episode
 
 
@@ -62,7 +62,7 @@ class DescriptionEmbeddingTests(unittest.TestCase):
     def test_no_download_database_or_backfill_dependencies(self) -> None:
         """The production encoder must import without database or download packages."""
         result = subprocess.run([sys.executable, '-c',
-            "import sys; sys.modules['psycopg2']=None; sys.modules['requests']=None; from radiofrance.jobs import description_embedding; assert 'radiofrance.jobs.episode_descriptions' not in sys.modules"],
+            "import sys; sys.modules['psycopg2']=None; sys.modules['requests']=None; from embedding import description_embedding; assert 'database_loader.episode_descriptions' not in sys.modules"],
             text=True, capture_output=True)
         self.assertEqual(result.returncode, 0, result.stderr)
 

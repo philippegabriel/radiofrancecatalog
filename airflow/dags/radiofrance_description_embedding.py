@@ -11,7 +11,7 @@ from airflow.sdk.definitions.param import ParamsDict
 from airflow.providers.docker.operators.docker import DockerOperator
 from docker.types import Mount
 
-from radiofrance.jobs.description_embedding import selection, verify_output
+from embedding.description_embedding import selection, verify_output
 from radiofrance.libs.runs import run_folder
 
 
@@ -95,7 +95,7 @@ migration or backfill tool is involved.
     state = prepare_descriptions()  # pyright: ignore[reportCallIssue]
     embed = DockerOperator(
         task_id='embed', image='radiofrance-embedding:dev',
-        entrypoint=['python', '-m', 'radiofrance.jobs.description_embedding'],
+        entrypoint=['python', '-m', 'embedding.description_embedding'],
         command=['--download-manifest', "/data/runs/{{ ti.xcom_pull(task_ids='prepare_descriptions')['download_run'] }}/manifest.json",
             '--output-dir', f"/data/runs/{{{{ ti.xcom_pull(task_ids='prepare_descriptions')['output_folder'] }}}}",
             '--data-root', '/data', '--batch-size', '4', '--threads', '4'],

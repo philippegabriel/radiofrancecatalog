@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 from typing import cast
 
-from radiofrance.jobs.embedding import (
+from embedding.transcript_embedding import (
     DIMENSIONS, MAX_TOKENS, QUERY_PREFIX, SentenceEncoder,
     cached_snapshot, default_model_cache, validate_vector, verify_model,
 )

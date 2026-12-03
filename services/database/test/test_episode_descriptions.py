@@ -6,11 +6,11 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
-from radiofrance.jobs import description_embedding
+from embedding import description_embedding
 
 import psycopg2
 
-from radiofrance.jobs import database, episode_descriptions as job
+from database_loader import job as database, episode_descriptions as job
 import test_database_job as fixtures
 from tests.test_episode_descriptions import vector
 

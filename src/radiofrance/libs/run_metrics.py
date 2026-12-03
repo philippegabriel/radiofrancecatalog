@@ -4,8 +4,8 @@ import json
 from pathlib import Path
 from typing import TypedDict, cast, NotRequired
 
-from radiofrance.jobs.chunk import ChunkManifest
-from radiofrance.jobs.download import DownloadManifest
+from chunking.job import ChunkManifest
+from download.job import DownloadManifest
 from radiofrance.libs.progress import EmbeddingProgress
 from radiofrance.libs.runs import run_folder
 

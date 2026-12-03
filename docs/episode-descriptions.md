@@ -56,17 +56,17 @@ variables (`PGHOST=127.0.0.1`, `PGPORT=55432`, `PGUSER=radiofrance`,
 ```bash
 UV_PROJECT_ENVIRONMENT=venv/radiofrance \
   uv run --locked --no-default-groups --group embedding --group database \
-  python -m radiofrance.jobs.episode_descriptions export \
+  python -m database_loader.episode_descriptions export \
   --limit 50 --output data/episode-descriptions/sample-050/selection.json
 UV_PROJECT_ENVIRONMENT=venv/radiofrance \
   uv run --locked --no-default-groups --group embedding --group database \
-  python -m radiofrance.jobs.episode_descriptions embed \
+  python -m database_loader.episode_descriptions embed \
   --selection data/episode-descriptions/sample-050/selection.json \
   --output-dir data/episode-descriptions/sample-050/embeddings \
   --batch-size 4 --threads 4
 UV_PROJECT_ENVIRONMENT=venv/radiofrance \
   uv run --locked --no-default-groups --group embedding --group database \
-  python -m radiofrance.jobs.episode_descriptions load \
+  python -m database_loader.episode_descriptions load \
   --input-dir data/episode-descriptions/sample-050/embeddings
 ```
 

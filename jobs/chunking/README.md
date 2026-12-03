@@ -16,7 +16,7 @@ validated and reused by episode ID and strategy. No network or model inference i
 Native example (choose an existing download and a new output timestamp):
 
 ```bash
-uv run --locked --group test python -m radiofrance.jobs.chunk \
+uv run --locked --group test python -m chunking.job \
   --data-root data \
   --download-manifest data/runs/2026-11-03_14-30-00-000000Z/SHOW/download/manifest.json \
   --output-dir data/runs/2026-11-03_14-30-00-000000Z/SHOW/chunk

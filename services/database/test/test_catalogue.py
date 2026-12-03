@@ -9,7 +9,7 @@ import unittest
 
 import psycopg2
 
-from radiofrance.jobs.catalogue import export_catalogue
+from database_loader.catalogue import export_catalogue
 
 
 @unittest.skipUnless('RF_TEST_DATABASE_DSN' in os.environ, 'use bash services/database/test/test-loader')

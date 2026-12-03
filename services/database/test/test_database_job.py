@@ -16,9 +16,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 import psycopg2
 
-from radiofrance.jobs.chunk import run_chunking
-import radiofrance.jobs.database as job
-from radiofrance.jobs.embedding import run_embedding, write_json
+from chunking.job import run_chunking
+import database_loader.job as job
+from embedding.transcript_embedding import run_embedding, write_json
 from tests import test_embedding_job as fixtures
 from radiofrance.libs.catalogue import CatalogueRow
 from radiofrance.libs.storage import CHUNK_DIRECTORY
@@ -74,10 +74,10 @@ class DatabaseJobTests(unittest.TestCase):
 
     def test_ten_episode_integration_assertions(self) -> None:
         """Run the artifact chain with fake inference, then exercise CI's real SQL assertions."""
-        import radiofrance.jobs.download as download_job
-        from radiofrance.jobs.description_embedding import run_embedding as embed_descriptions
+        import download.job as download_job
+        from embedding.description_embedding import run_embedding as embed_descriptions
         from tests.test_description_embedding import vectors
-        from radiofrance.libs.episode_selection import read_selection
+        from download.episode_selection import read_selection
         from tests.test_download_job import episode
         project = Path(__file__).resolve().parents[3]
         selection = read_selection(project / 'ci/fixtures/le-cours-de-l-histoire.json', 'le-cours-de-l-histoire')
@@ -136,8 +136,8 @@ class DatabaseJobTests(unittest.TestCase):
 
     def test_shared_corpus_reuse_and_database_lineage(self) -> None:
         """Repeat unfinished acquisition without downloading/embedding twice, then load exact shared lineage."""
-        import radiofrance.jobs.download as download_job
-        from radiofrance.jobs.description_embedding import run_embedding as embed_descriptions
+        import download.job as download_job
+        from embedding.description_embedding import run_embedding as embed_descriptions
         from tests.test_description_embedding import vectors
         from radiofrance.libs.storage import CHUNK_DIRECTORY, EMBEDDING_DIRECTORY
         from tests.test_download_job import episode
@@ -184,10 +184,10 @@ class DatabaseJobTests(unittest.TestCase):
 
     def test_incremental_json_download_advances_only_after_load(self) -> None:
         """Use real DB state across download, chunk, fake inference, load and a no-op retry."""
-        import radiofrance.jobs.download as download_job
-        from radiofrance.jobs.description_embedding import run_embedding as embed_descriptions
+        import download.job as download_job
+        from embedding.description_embedding import run_embedding as embed_descriptions
         from tests.test_description_embedding import vectors
-        from radiofrance.libs.download_state import read_download_state
+        from download.download_state import read_download_state
         from tests.test_download_job import episode
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

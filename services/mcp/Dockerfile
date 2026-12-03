@@ -9,6 +9,7 @@ WORKDIR /app
 ENV PATH="/app/.venv/bin:${PATH}"
 COPY pyproject.toml uv.lock /app/
 COPY src /app/src
+COPY jobs /app/jobs
 COPY services/database/sql /app/services/database/sql
 RUN uv sync --locked --no-default-groups --group mcp --no-editable
 RUN useradd --uid 10001 --create-home mcp

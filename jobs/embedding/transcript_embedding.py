@@ -17,7 +17,7 @@ from radiofrance.libs.storage import ensure_directory, artifact_root, publish, s
 
 import numpy as np
 
-from radiofrance.jobs.chunk import ChunkManifest, contained_file, verify_output as verify_chunks
+from chunking.job import ChunkManifest, contained_file, verify_output as verify_chunks
 
 MODEL_ID = 'google/embeddinggemma-2'
 DIMENSIONS = 256

@@ -3,8 +3,8 @@ For the current directory layout and upgrade commands, see [pipeline storage](..
 # Download stage
 
 The download job uses PostgreSQL as the catalogue source of truth. It reuses
-`radiofrance.fetch_episodes.fetch_all` and
-`radiofrance.fetch_transcripts.fetch_transcript` for acquisition. No baseline CSV,
+`download.fetch_episodes.fetch_all` and
+`download.fetch_transcripts.fetch_transcript` for acquisition. No baseline CSV,
 cumulative catalogue CSV, temporary catalogue table or CSV merge is involved.
 The standalone episode CLI can still export CSV when explicitly requested.
 
@@ -85,7 +85,7 @@ address is 127.0.0.1:55432. For a container use the Compose network and hostname
 ```bash
 export PGHOST=127.0.0.1 PGPORT=55432 PGUSER=radiofrance PGDATABASE=radiofrance
 read -rsp 'Database password: ' PGPASSWORD; export PGPASSWORD
-uv run --locked --group test python -m radiofrance.jobs.download \
+uv run --locked --group test python -m download.job \
   --show mecaniques-du-journalisme \
   --api-key-file .OpenAPIKey \
   --data-root data \

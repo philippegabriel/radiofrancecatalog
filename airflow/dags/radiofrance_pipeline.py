@@ -161,7 +161,7 @@ including failed or skipped work. The monitor observes but does not hide failure
     ).expand_kwargs(requests)
     catalogue = DockerOperator(
         task_id='catalogue', image='radiofrance-database:dev',
-        entrypoint=['python', '-m', 'radiofrance.jobs.catalogue'],
+        entrypoint=['python', '-m', 'database_loader.catalogue'],
         command=['--output-dir', '/data/catalogue', '--replace'],
         docker_url='unix://var/run/docker.sock', api_version='auto',
         mounts=[Mount('/data', f'{os.environ.get("RF_PROJECT_ROOT") or "/not-configured"}/data', type='bind')],

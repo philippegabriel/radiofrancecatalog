@@ -12,8 +12,8 @@ from airflow.providers.docker.operators.docker import DockerOperator
 from docker.types import Mount
 from psycopg2.extensions import make_dsn
 
-from radiofrance.jobs.database import Prepared, prepare, verify_database as verify_import
-from radiofrance.jobs.chunk import contained_file
+from database_loader.job import Prepared, prepare, verify_database as verify_import
+from chunking.job import contained_file
 
 
 class DatabaseRun(TypedDict):

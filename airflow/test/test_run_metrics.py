@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent / 'dags'))
 import radiofrance_pipeline as parent
 from radiofrance.libs.progress import EmbeddingReporter
 from radiofrance.libs.run_metrics import show_metrics, describe_metrics, run_totals
-from radiofrance.jobs.description_embedding import DIRECTORY as DESCRIPTION_DIRECTORY
+from embedding.description_embedding import DIRECTORY as DESCRIPTION_DIRECTORY
 from radiofrance.libs.storage import CHUNK_DIRECTORY, EMBEDDING_DIRECTORY
 
 

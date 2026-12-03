@@ -13,8 +13,8 @@ from typing import TypedDict, cast
 import numpy as np
 import psycopg2
 
-from radiofrance.jobs.database import canonical, execute, register
-from radiofrance.jobs.embedding import (
+from database_loader.job import canonical, execute, register
+from embedding.transcript_embedding import (
     DIMENSIONS, MAX_TOKENS, MODEL_ID, MODEL_REVISION, QUERY_PREFIX,
     SentenceEncoder, cached_snapshot, default_model_cache, read_vectors,
     validate_vector, verify_model, write_json,

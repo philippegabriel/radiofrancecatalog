@@ -10,8 +10,8 @@ import stat
 import tempfile
 import unittest
 
-from radiofrance.jobs.chunk import ChunkManifest
-import radiofrance.jobs.embedding as job
+from chunking.job import ChunkManifest
+import embedding.transcript_embedding as job
 class FakeEncoder:
     """Deterministic vectors for testing publication without an ML installation."""
 

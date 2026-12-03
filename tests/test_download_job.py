@@ -8,11 +8,11 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-import radiofrance.jobs.download as job
-import radiofrance.fetch_transcripts as fetchtranscript
-import radiofrance.fetch_episodes as rf_dump
+import download.job as job
+import download.fetch_transcripts as fetchtranscript
+import download.fetch_episodes as rf_dump
 from radiofrance.libs.catalogue import FIELDS, read_rows
-from radiofrance.libs.download_state import DownloadState
+from download.download_state import DownloadState
 from radiofrance.libs.date_range import date_range
 from radiofrance.libs.types import GraphQLData
 from radiofrance.libs.types import EpisodeRow, Transcript
@@ -97,7 +97,7 @@ class DownloadJobTests(unittest.TestCase):
 
     def test_fixed_selection_enforces_membership_and_counts(self) -> None:
         """Keep exact IDs on an empty database; reject unavailable or changed transcripts."""
-        from radiofrance.libs.episode_selection import EpisodeSelection, read_selection
+        from download.episode_selection import EpisodeSelection, read_selection
         identity = '11111111-1111-4111-8111-111111111111_5'
         transcript: Transcript = {'transcript': [{'start': 0, 'end': 1, 'text': 'Français'}]}
         with tempfile.TemporaryDirectory() as directory:
@@ -172,7 +172,7 @@ class DownloadJobTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             key = Path(temporary) / 'key'
             key.write_text('file-key')
-            arguments = ['radiofrance.jobs.download', '--show', 'mecaniques-du-journalisme',
+            arguments = ['download.job', '--show', 'mecaniques-du-journalisme',
                          '--output-dir', 'output', '--api-key-file', str(key)]
             with patch('sys.argv', arguments), patch.dict(os.environ, {'RADIOFRANCE_API_KEY': 'environment-key'}), patch.object(job, 'run_download', return_value={}) as run, patch('builtins.print'):
                 job.main()

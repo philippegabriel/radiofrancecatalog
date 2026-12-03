@@ -12,7 +12,7 @@ from radiofrance.libs.runs import run_folder
 from radiofrance.libs.storage import artifact_root
 from radiofrance.libs.catalogue import SHOWS, read_episode_rows
 from radiofrance.libs.programmes import show_url
-from radiofrance.jobs.chunk import validate_source
+from chunking.job import validate_source
 
 from airflow.sdk import DAG, task
 from airflow.providers.docker.operators.docker import DockerOperator

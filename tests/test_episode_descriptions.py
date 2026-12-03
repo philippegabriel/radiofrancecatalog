@@ -7,7 +7,7 @@ import unittest
 
 import numpy as np
 
-from radiofrance.jobs import episode_descriptions as job
+from database_loader import episode_descriptions as job
 
 
 def vector(texts: list[str]) -> list[list[float]]:

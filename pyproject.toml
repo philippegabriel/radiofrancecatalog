@@ -11,15 +11,15 @@ requires-python = ">=3.14,<3.15"
 dependencies = []
 
 [project.scripts]
-rf-fetch-episodes = "radiofrance.fetch_episodes:main"
-rf-fetch-transcripts = "radiofrance.fetch_transcripts:main"
-rf-chunk-transcript = "radiofrance.chunk_json_to_csv:main"
-rf-download = "radiofrance.jobs.download:main"
-rf-chunk = "radiofrance.jobs.chunk:main"
-rf-embed = "radiofrance.jobs.embedding:main"
-rf-embed-descriptions = "radiofrance.jobs.description_embedding:main"
-rf-load = "radiofrance.jobs.database:main"
-rf-catalogue = "radiofrance.jobs.catalogue:main"
+rf-fetch-episodes = "download.fetch_episodes:main"
+rf-fetch-transcripts = "download.fetch_transcripts:main"
+rf-chunk-transcript = "chunking.chunk_json_to_csv:main"
+rf-download = "download.job:main"
+rf-chunk = "chunking.job:main"
+rf-embed = "embedding.transcript_embedding:main"
+rf-embed-descriptions = "embedding.description_embedding:main"
+rf-load = "database_loader.job:main"
+rf-catalogue = "database_loader.catalogue:main"
 
 [dependency-groups]
 database = ["psycopg2-binary==2.9.13", "numpy==2.5.3"]
@@ -184,11 +184,15 @@ dev = ["pyright==1.1.414"]
 test = [{include-group = "airflow"}, {include-group = "download"}]
 
 [tool.setuptools]
-packages = ["radiofrance", "radiofrance.jobs", "radiofrance.libs", "radiofrance.sql"]
+packages = ["radiofrance", "radiofrance.libs", "radiofrance.sql", "download", "chunking", "embedding", "database_loader"]
 
 [tool.setuptools.package-dir]
 radiofrance = "src/radiofrance"
 "radiofrance.sql" = "services/database/sql"
+download = "jobs/download"
+chunking = "jobs/chunking"
+embedding = "jobs/embedding"
+database_loader = "jobs/database-loader/database_loader"
 
 [tool.setuptools.package-data]
 "radiofrance" = ["assets/*"]

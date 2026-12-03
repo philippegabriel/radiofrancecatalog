@@ -71,20 +71,20 @@ intentionally incompatible.
 
 ## Project commands
 
-The entry points call the existing Python `main()` functions; the underlying
-`python -m radiofrance.jobs.…` interfaces remain available.
+The entry points call the Python `main()` functions in the stage packages under
+`jobs/`; the module names below can also be used with `python -m`.
 
 | Command | Module | Group |
 | --- | --- | --- |
-| `rf-fetch-episodes` | `radiofrance.fetch_episodes` | `download` |
-| `rf-fetch-transcripts` | `radiofrance.fetch_transcripts` | `download` |
-| `rf-chunk-transcript` | `radiofrance.chunk_json_to_csv` | none |
-| `rf-download` | `radiofrance.jobs.download` | `download` |
-| `rf-chunk` | `radiofrance.jobs.chunk` | none |
-| `rf-embed` | `radiofrance.jobs.embedding` | `embedding` |
-| `rf-embed-descriptions` | `radiofrance.jobs.description_embedding` | `embedding` |
-| `rf-load` | `radiofrance.jobs.database` | `database` |
-| `rf-catalogue` | `radiofrance.jobs.catalogue` | `database` |
+| `rf-fetch-episodes` | `download.fetch_episodes` | `download` |
+| `rf-fetch-transcripts` | `download.fetch_transcripts` | `download` |
+| `rf-chunk-transcript` | `chunking.chunk_json_to_csv` | none |
+| `rf-download` | `download.job` | `download` |
+| `rf-chunk` | `chunking.job` | none |
+| `rf-embed` | `embedding.transcript_embedding` | `embedding` |
+| `rf-embed-descriptions` | `embedding.description_embedding` | `embedding` |
+| `rf-load` | `database_loader.job` | `database` |
+| `rf-catalogue` | `database_loader.catalogue` | `database` |
 
 For example:
 

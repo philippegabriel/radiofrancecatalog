@@ -14,9 +14,9 @@ import psycopg2
 from psycopg2 import sql
 from psycopg2.extensions import cursor as Cursor
 
-from radiofrance.jobs.description_embedding import Configuration as DescriptionConfiguration, verify_output as verify_descriptions
-from radiofrance.jobs.chunk import ChunkManifest, DownloadManifest, contained_file, validate_source, verify_output as verify_chunks
-from radiofrance.jobs.embedding import EmbeddingManifest, EmbeddingRow, read_vectors, verify_output as verify_embeddings
+from embedding.description_embedding import Configuration as DescriptionConfiguration, verify_output as verify_descriptions
+from chunking.job import ChunkManifest, DownloadManifest, contained_file, validate_source, verify_output as verify_chunks
+from embedding.transcript_embedding import EmbeddingManifest, EmbeddingRow, read_vectors, verify_output as verify_embeddings
 from radiofrance.libs.storage import artifact_root, run_reference, ensure_directory, replace_file
 from radiofrance.libs.types import TranscriptSegment
 from radiofrance.libs.transcript_json import read_segments

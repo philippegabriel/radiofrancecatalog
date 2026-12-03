@@ -12,7 +12,7 @@ import unittest
 import psycopg2
 
 import services.database.test.test_database_job as job_fixtures
-from radiofrance.jobs.database import load
+from database_loader.job import load
 
 ROOT = Path(__file__).resolve().parents[3]
 

@@ -5,7 +5,7 @@ import unittest
 
 import psycopg2
 
-from radiofrance.libs.download_state import read_download_state
+from download.download_state import read_download_state
 
 
 @unittest.skipUnless('RF_TEST_DATABASE_DSN' in os.environ, 'use bash services/database/test/test-loader')

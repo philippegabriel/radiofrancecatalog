@@ -15,7 +15,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 import uvicorn
 
-from radiofrance.jobs.embedding import SentenceEncoder, cached_snapshot, default_model_cache, verify_model
+from embedding.transcript_embedding import SentenceEncoder, cached_snapshot, default_model_cache, verify_model
 from retrieval import Episode, Passage, Progress, Retrieval, SearchResult, Source
 
 

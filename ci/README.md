@@ -115,19 +115,20 @@ the full Docker run; observe the first GitHub run for that.
 
 ## Shared Python package
 
-Processing code lives in `src/radiofrance`. Callable commands remain at package
-level or under `jobs/`; shared modules without a `main()` live in `libs/`
-(`catalogue`, `download_state`, `types`, `episode_selection`, `transcript_json`).
+Processing code lives in `jobs/`; shared modules without a `main()` remain in
+`src/radiofrance/libs/`
+(`catalogue`, `types`, `transcript_json`). Download-specific selection and state
+helpers live alongside the download job.
 From the repository root, `uv sync --locked --group test` installs it in editable
 mode for development. Stage dependencies are groups in `pyproject.toml`; `uv.lock`
 pins their resolutions. Containers install a regular copy with SQL resources
 from `services/database/sql`. The download stage reads the committed per-show cutoff and
 writes shared metadata plus a run manifest. See [dependency setup](../docs/dependencies.md).
 
-The job entry points are `python -m radiofrance.jobs.download`, `.chunk`,
-`.embedding` and `.database` (use the full module name for each). The standalone
-fetch commands are `python -m radiofrance.fetch_episodes` and
-`python -m radiofrance.fetch_transcripts`. Their arguments are unchanged.
+The job entry points are `python -m download.job`, `python -m chunking.job`,
+`python -m embedding.transcript_embedding` and `python -m database_loader.job`. The standalone
+fetch commands are `python -m download.fetch_episodes` and
+`python -m download.fetch_transcripts`. Their arguments are unchanged.
 
 After source changes, rebuild the affected processing images and the Airflow image;
 Compose no longer mounts individual processing modules into Airflow.

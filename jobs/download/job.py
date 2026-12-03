@@ -11,12 +11,12 @@ from typing import TypedDict, NotRequired
 from radiofrance.libs.date_range import DateRange, date_range
 from radiofrance.libs.storage import ensure_directory, publish, shared_metadata, replace_file
 from radiofrance.libs.programmes import show_url as validate_show_url
-from radiofrance.libs.episode_selection import read_selection
+from download.episode_selection import read_selection
 
 from radiofrance.libs.catalogue import SHOWS, CatalogueRow, EpisodeFiles, read_rows
-from radiofrance.libs.download_state import read_download_state
-from radiofrance.fetch_transcripts import aod_uuid, fetch_transcript, write_transcript_json
-from radiofrance.fetch_episodes import fetch_all
+from download.download_state import read_download_state
+from download.fetch_transcripts import aod_uuid, fetch_transcript, write_transcript_json
+from download.fetch_episodes import fetch_all
 
 
 class Artifact(TypedDict):

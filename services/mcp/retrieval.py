@@ -10,7 +10,7 @@ from typing import Literal, NotRequired, Protocol, TypedDict, cast
 import psycopg2
 from psycopg2.extras import RealDictCursor
 
-from radiofrance.jobs.embedding import (
+from embedding.transcript_embedding import (
     DIMENSIONS, DOCUMENT_PREFIX, MODEL_ID, MODEL_REVISION, QUERY_PREFIX,
     validate_vector,
 )

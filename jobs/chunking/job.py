@@ -126,7 +126,7 @@ def run_chunking(source_manifest: Path, output: Path, data_root: Path | None = N
     Files published before a failure remain available for a later run.
     """
     # Airflow imports the verification helpers without needing the chunker installed.
-    from radiofrance.chunk_json_to_csv import MIN_SIZE, TARGET_SIZE, transcript_to_csv
+    from chunking.chunk_json_to_csv import MIN_SIZE, TARGET_SIZE, transcript_to_csv
 
     if data_root is not None:
         data_root = data_root.resolve()

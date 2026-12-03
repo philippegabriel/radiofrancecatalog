@@ -11,8 +11,8 @@ from typing import TypedDict, cast, NotRequired
 
 import numpy as np
 
-from radiofrance.jobs.chunk import contained_file, validate_source
-from radiofrance.jobs.embedding import (DIMENSIONS, MAX_TOKENS, MODEL_ID, MODEL_REVISION,
+from chunking.job import contained_file, validate_source
+from embedding.transcript_embedding import (DIMENSIONS, MAX_TOKENS, MODEL_ID, MODEL_REVISION,
     QUERY_PREFIX, SentenceEncoder, cached_snapshot, default_model_cache, readable_tree,
     read_vectors, verify_model, write_json)
 from radiofrance.libs.catalogue import read_episode_rows

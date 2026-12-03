@@ -14,7 +14,7 @@ from airflow.sdk.definitions.param import ParamsDict
 from airflow.providers.docker.operators.docker import DockerOperator
 from docker.types import Mount
 
-from radiofrance.jobs.embedding import validate_input, verify_output
+from embedding.transcript_embedding import validate_input, verify_output
 
 
 class EmbeddingRun(TypedDict):
