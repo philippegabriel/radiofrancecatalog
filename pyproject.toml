@@ -184,7 +184,7 @@ dev = ["pyright==1.1.414"]
 test = [{include-group = "airflow"}, {include-group = "download"}]
 
 [tool.setuptools]
-packages = ["radiofrance", "radiofrance.libs", "radiofrance.sql", "download", "chunking", "embedding", "database_loader"]
+packages = ["radiofrance", "radiofrance.libs", "radiofrance.database", "radiofrance.sql", "download", "chunking", "embedding", "database_loader"]
 
 [tool.setuptools.package-dir]
 radiofrance = "src/radiofrance"
@@ -196,6 +196,7 @@ database_loader = "jobs/database-loader/database_loader"
 
 [tool.setuptools.package-data]
 "radiofrance" = ["assets/*"]
+"radiofrance.database" = ["sql/*.sql"]
 "radiofrance.sql" = ["*.sql"]
 
 [tool.uv]

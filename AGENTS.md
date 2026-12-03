@@ -13,6 +13,14 @@ run, report the blocker and do not claim that type checking passed.
 Use `TypedDict` for dictionaries with known fields and the `type` keyword for
 other type aliases. Annotate new or modified Python functions.
 
+# Database access
+
+- Put selection queries, inserts, updates and other meaningful database
+  operations in named `.sql` files near the database access layer that uses them.
+- Keep transaction control and parameter binding in Python.
+- Short, self-explanatory SQL may be inline when a separate file would add
+  more indirection than clarity.
+
 # Airflow
 
 Always document newly created DAGs and tasks:
