@@ -31,7 +31,7 @@ and restored into a separate empty database with a compatible PostgreSQL version
 
 The current proof-of-concept uses run names, configuration JSON and row counts.
 Checksums are not calculated or stored in the application database. Apply
-`database/remove_checksums.sql` once to an older application schema; fresh
+`services/database/remove_checksums.sql` once to an older application schema; fresh
 installations already use the simpler schema. This update preserves catalogue,
 transcript and chunk rows. It does not rerun the data migration.
 

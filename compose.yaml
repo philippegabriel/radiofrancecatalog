@@ -10,7 +10,7 @@ services:
       RF_DATABASE_PASSWORD: ${RF_DATABASE_PASSWORD:-radiofrance-dev}
     volumes:
       - radiofrance-db-volume:/var/lib/postgresql/data
-      - ./database/init:/docker-entrypoint-initdb.d:ro
+      - ./services/database/init:/docker-entrypoint-initdb.d:ro
     ports:
       - "127.0.0.1:${RF_DATABASE_PORT:-55432}:5432"
     healthcheck:
@@ -25,7 +25,7 @@ services:
     image: radiofrance-database:dev
     build:
       context: .
-      dockerfile: database/Dockerfile
+      dockerfile: jobs/database-loader/Dockerfile
     profiles: [jobs]
     depends_on:
       postgres:
@@ -44,7 +44,7 @@ services:
     image: radiofrance-mcp:dev
     build:
       context: .
-      dockerfile: mcp/Dockerfile
+      dockerfile: services/mcp/Dockerfile
     profiles: [mcp]
     depends_on:
       postgres:

@@ -12,7 +12,7 @@ import psycopg2
 from radiofrance.jobs.catalogue import export_catalogue
 
 
-@unittest.skipUnless('RF_TEST_DATABASE_DSN' in os.environ, 'use bash database/test/test-loader')
+@unittest.skipUnless('RF_TEST_DATABASE_DSN' in os.environ, 'use bash services/database/test/test-loader')
 class CatalogueTests(unittest.TestCase):
     def setUp(self) -> None:
         """Reset only the disposable database; no production connection is used."""

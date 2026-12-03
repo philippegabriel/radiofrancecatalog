@@ -1,4 +1,4 @@
-For the current directory layout and upgrade commands, see [pipeline storage](../docs/storage.md).
+For the current directory layout and upgrade commands, see [pipeline storage](../../docs/storage.md).
 
 # Download stage
 
@@ -53,7 +53,7 @@ or Airflow asset events occur in this job.
 
 ## Running through Airflow
 
-Follow [Airflow deployment](../airflow/DEPLOYMENT.md). The download child runs on
+Follow [Airflow deployment](../../airflow/DEPLOYMENT.md). The download child runs on
 `RF_DOCKER_NETWORK` and connects to the application database using
 `RF_DATABASE_HOST`, `RF_DATABASE_PORT` and the privately supplied
 `RF_DATABASE_PASSWORD`. The API-key file is mounted read-only from `.OpenAPIKey`.
@@ -63,9 +63,9 @@ After upgrading an existing checkout, rebuild the affected images and recreate
 Airflow without deleting the database volume:
 
 ```bash
-sudo docker build -f download/Dockerfile -t radiofrance-download:dev .
-sudo docker build -f chunking/Dockerfile -t radiofrance-chunk:dev .
-sudo docker build -f embedding/Dockerfile -t radiofrance-embedding:dev .
+sudo docker build -f jobs/download/Dockerfile -t radiofrance-download:dev .
+sudo docker build -f jobs/chunking/Dockerfile -t radiofrance-chunk:dev .
+sudo docker build -f jobs/embedding/Dockerfile -t radiofrance-embedding:dev .
 sudo docker compose build airflow database-loader
 sudo docker compose up -d --wait --wait-timeout 300 airflow
 ```

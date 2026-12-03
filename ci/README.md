@@ -121,7 +121,7 @@ level or under `jobs/`; shared modules without a `main()` live in `libs/`
 From the repository root, `uv sync --locked --group test` installs it in editable
 mode for development. Stage dependencies are groups in `pyproject.toml`; `uv.lock`
 pins their resolutions. Containers install a regular copy with SQL resources
-from `database/sql`. The download stage reads the committed per-show cutoff and
+from `services/database/sql`. The download stage reads the committed per-show cutoff and
 writes shared metadata plus a run manifest. See [dependency setup](../docs/dependencies.md).
 
 The job entry points are `python -m radiofrance.jobs.download`, `.chunk`,

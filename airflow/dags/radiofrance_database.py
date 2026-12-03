@@ -51,7 +51,7 @@ verify committed records. For a complete run, use the show selection form in
 radiofrance_pipeline instead.
 
 ## Configuration and running
-Follow database/README.md. Build radiofrance-database:dev; Compose supplies the
+Follow services/database/README.md. Build radiofrance-database:dev; Compose supplies the
 application PostgreSQL host, network and private password. Supply embedding_run as
 <timestamp>/<show>/embedding relative to data/runs. All data
 corpus files are mounted read-only; a separate runs mount allows writing database/result.json after a successful commit. Only application credentials reach the loader.

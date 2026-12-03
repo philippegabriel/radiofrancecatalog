@@ -188,7 +188,7 @@ packages = ["radiofrance", "radiofrance.jobs", "radiofrance.libs", "radiofrance.
 
 [tool.setuptools.package-dir]
 radiofrance = "src/radiofrance"
-"radiofrance.sql" = "database/sql"
+"radiofrance.sql" = "services/database/sql"
 
 [tool.setuptools.package-data]
 "radiofrance" = ["assets/*"]

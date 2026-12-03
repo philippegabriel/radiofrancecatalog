@@ -3,10 +3,10 @@
     "src",
     "*.py",
     "airflow",
-    "database/test",
+    "services/database/test",
     "ci",
     "tests",
-    "mcp"
+    "services/mcp"
   ],
   "exclude": [
     "venv",
@@ -22,7 +22,7 @@
   "extraPaths": [
     "src",
     "airflow/dags",
-    "mcp",
+    "services/mcp",
     "venv/mcp/lib/python3.14/site-packages"
   ]
 }

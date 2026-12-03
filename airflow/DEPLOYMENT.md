@@ -5,7 +5,7 @@ For the current artifact layout and upgrade rebuild commands, see [pipeline stor
 This setup starts Airflow and its PostgreSQL **metadata** database. The manual
 download DAG can now launch the existing download container (section 5).
 The same PostgreSQL container can now host the Radio France database: follow
-[database setup](../database/README.md) for first-start initialization and
+[database setup](../services/database/README.md) for first-start initialization and
 the deliberate state reset and first-start schema and loader commands.
 The existing virtual environment, Airflow service and S3-based DAGs are unchanged.
 
@@ -174,13 +174,13 @@ RF_DOCKER_GID=<output of stat -c '%g' /var/run/docker.sock>
 Build the updated download image and recreate Airflow:
 
 ```bash
-sudo docker build -f download/Dockerfile -t radiofrance-download:dev .
+sudo docker build -f jobs/download/Dockerfile -t radiofrance-download:dev .
 sudo docker compose up -d --build --wait --wait-timeout 300
 ```
 
 Rebuild the download image even if you built it earlier: it now reads PostgreSQL
 and publishes JSON episode metadata. Rebuild the chunk and database-loader images
-as well when upgrading from CSV-based download runs (see download/README.md). Compose reads `.env` itself, including when invoked through sudo.
+as well when upgrading from CSV-based download runs (see jobs/download/README.md). Compose reads `.env` itself, including when invoked through sudo.
 It preserves your existing metadata/history and configured UI login.
 
 In the UI, enable **radiofrance_download** and trigger one run. It executes:
@@ -228,7 +228,7 @@ to the project directory.
 ## 6. Chunk the downloaded transcripts
 
 The next manual DAG is **radiofrance_chunk**. Follow the
-[chunking guide](../chunking/README.md) to build its image and choose a
+[chunking guide](../jobs/chunking/README.md) to build its image and choose a
 completed download run in the trigger form. No API key or model is needed.
 
 ## Limits and next step
@@ -240,7 +240,7 @@ recursive chmod commands are needed for Airflow state. Download outputs use your
 configured host UID/GID.
 
 The next stage after chunking is CPU embedding work. PostgreSQL now supports
-both databases in one container; see [database setup](../database/README.md).
+both databases in one container; see [database setup](../services/database/README.md).
 The application schema is created on first startup; the loader is an explicit container command;
 Airflow integration is the next increment.
 
@@ -252,17 +252,17 @@ References: [Airflow quick start](https://airflow.apache.org/docs/apache-airflow
 
 The next manual stage is `radiofrance_embedding`. Build its image, download
 the pinned Google model with `hf download`, and set `RF_HF_HUB_CACHE` in `.env`
-before recreating Compose. See [embedding/README.md](../embedding/README.md)
+before recreating Compose. See [jobs/embedding/README.md](../jobs/embedding/README.md)
 for the cache setup, direct container command, chunk-run parameter and output
 verification. It uses SentenceTransformers FP32 and normalized 256D output; database
-loading is now available through the [manual loader](../database/README.md#schema-and-loader--increment-2);
+loading is now available through the [manual loader](../services/database/README.md#schema-and-loader--increment-2);
 its Airflow task is the next increment.
 
 ## Database loading
 
 The `radiofrance_database` DAG is now available in the same DAG directory.
 Build `database-loader` and recreate Airflow as described in
-[Airflow loading](../database/README.md#airflow-loading--increment-3), then select
+[Airflow loading](../services/database/README.md#airflow-loading--increment-3), then select
 an existing embedding run in the trigger form. It loads through a sibling
 processing container and verifies the committed data in a read-only transaction.
 The existing database schema and volumes need no reset or migration.
@@ -284,7 +284,7 @@ Enable these seven DAGs:
 - `radiofrance_description_embedding`
 - `radiofrance_database`
 
-Apply the [catalogue naming upgrade](../database/CATALOGUE_NAMES_MIGRATION.md)
+Apply the [catalogue naming upgrade](../services/database/CATALOGUE_NAMES_MIGRATION.md)
 to existing databases, then trigger **radiofrance_pipeline**. Select `shows`,
 `all_enabled`, and/or `new_show_url` in its form. It runs:
 
@@ -347,7 +347,7 @@ The task runs with `RF_UID`/`RF_GID`, uses the existing Compose database network
 and private application password, and refreshes the shared pages under `data/catalogue`.
 Open `data/catalogue/index.html` directly. It lists every committed show, not only
 the show updated by this pipeline run. No additional DAG needs to be enabled.
-See database/README.md for standalone generation and recovery behavior.
+See services/database/README.md for standalone generation and recovery behavior.
 
 Multi-show selection, new URL registration, per-show paths and failure behavior
 are documented in [pipeline storage](../docs/storage.md#select-shows-or-register-new-ones).

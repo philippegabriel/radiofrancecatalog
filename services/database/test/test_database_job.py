@@ -12,7 +12,7 @@ import unittest
 from unittest.mock import patch
 from typing import cast
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 import psycopg2
 
@@ -25,7 +25,7 @@ from radiofrance.libs.storage import CHUNK_DIRECTORY
 from radiofrance.libs.types import Transcript
 
 
-@unittest.skipUnless('RF_TEST_DATABASE_DSN' in os.environ, 'requires an explicit disposable database; use bash database/test/test-loader')
+@unittest.skipUnless('RF_TEST_DATABASE_DSN' in os.environ, 'requires an explicit disposable database; use bash services/database/test/test-loader')
 class DatabaseJobTests(unittest.TestCase):
     def setUp(self) -> None:
         """Clear only this explicitly disposable, preinitialized test database."""
@@ -79,7 +79,7 @@ class DatabaseJobTests(unittest.TestCase):
         from tests.test_description_embedding import vectors
         from radiofrance.libs.episode_selection import read_selection
         from tests.test_download_job import episode
-        project = Path(__file__).resolve().parents[2]
+        project = Path(__file__).resolve().parents[3]
         selection = read_selection(project / 'ci/fixtures/le-cours-de-l-histoire.json', 'le-cours-de-l-histoire')
         transcript: Transcript = {'transcript': [{'start': 0.0, 'end': 1.0, 'text': 'Texte français.'}]}
         rows = []

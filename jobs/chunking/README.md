@@ -2,7 +2,7 @@
 
 The full `radiofrance_pipeline` DAG runs this stage automatically. For recovery,
 trigger `radiofrance_chunk` with `download_run` set to `<UTC timestamp>/download`.
-See [storage and setup](../docs/storage.md) for directories and rebuild commands.
+See [storage and setup](../../docs/storage.md) for directories and rebuild commands.
 
 Only transcripts listed by the selected download manifest are processed. The
 segment-character strategy targets 1,000 characters with a 300-character minimum.

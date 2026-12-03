@@ -8,7 +8,7 @@ import psycopg2
 from radiofrance.libs.download_state import read_download_state
 
 
-@unittest.skipUnless('RF_TEST_DATABASE_DSN' in os.environ, 'use bash database/test/test-loader')
+@unittest.skipUnless('RF_TEST_DATABASE_DSN' in os.environ, 'use bash services/database/test/test-loader')
 class DownloadStateTests(unittest.TestCase):
     def setUp(self) -> None:
         """Reset only the disposable application database used by the test harness."""

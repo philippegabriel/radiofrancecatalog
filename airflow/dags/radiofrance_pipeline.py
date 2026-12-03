@@ -72,7 +72,7 @@ Suggestions are refreshed on the next parse and runtime selection is revalidated
 select_shows queues one process_episodes run per selected show.
 That coordinator has max_active_runs=1, so only one show's processing chain can
 be active at once. Enable it, the five stage DAGs and this parent. Apply
- the upgrades in database/CATALOGUE_NAMES_MIGRATION.md to existing databases and rebuild
+ the upgrades in services/database/CATALOGUE_NAMES_MIGRATION.md to existing databases and rebuild
 the affected images. Fresh databases create the registry before episodes.
 Compose provides application DB credentials and Docker/model settings.
 

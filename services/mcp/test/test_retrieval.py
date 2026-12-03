@@ -90,7 +90,7 @@ class FusionTests(unittest.TestCase):
         self.assertIsNone(single[0]['fusion_score'])
 
 
-@unittest.skipUnless(os.environ.get('RF_VALIDATE_MCP') == '1', 'use bash mcp/test/run-tests')
+@unittest.skipUnless(os.environ.get('RF_VALIDATE_MCP') == '1', 'use bash services/mcp/test/run-tests')
 class DatabaseTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:

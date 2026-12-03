@@ -23,7 +23,7 @@ class ProgrammeUrlTests(unittest.TestCase):
                 show_url(url)
 
 
-@unittest.skipUnless('RF_TEST_DATABASE_DSN' in os.environ, 'use bash database/test/test-loader')
+@unittest.skipUnless('RF_TEST_DATABASE_DSN' in os.environ, 'use bash services/database/test/test-loader')
 class ProgrammeRegistryTests(unittest.TestCase):
     def setUp(self) -> None:
         """Reset only the isolated test registry; episode records are independent."""

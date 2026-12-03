@@ -18,7 +18,7 @@ DAGs also remain manually runnable by selecting the completed upstream run expli
 Download, chunking and embedding jobs publish simple manifests and immutable
 output directories.
 
-The [database loader DAG](../database/README.md#airflow-loading--increment-3) runs
+The [database loader DAG](../services/database/README.md#airflow-loading--increment-3) runs
 the processing container and independently verifies the committed import. The
 pipeline DAG passes exact upstream run references between these stages.
 
@@ -42,5 +42,5 @@ uv run --locked --group test python -m unittest discover -s airflow/test -p 'tes
 ```
 
 See the [deployment architecture](../docs/deployment-architecture.md),
-[download](../download/README.md), [chunking](../chunking/README.md),
-[embedding](../embedding/README.md) and [database](../database/README.md) guides.
+[download](../jobs/download/README.md), [chunking](../jobs/chunking/README.md),
+[embedding](../jobs/embedding/README.md) and [database](../services/database/README.md) guides.

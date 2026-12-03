@@ -92,8 +92,8 @@ containing revision `914f7f89142e33e77833254d9c9b90c3cef7303b` of
 ```bash
 sudo docker compose up -d --wait postgres
 sudo docker compose --profile mcp build mcp
-sudo bash mcp/configure
-sudo bash mcp/install-service
+sudo bash services/mcp/configure
+sudo bash services/mcp/install-service
 sudo systemctl start radiofrance-mcp
 ```
 
@@ -167,10 +167,10 @@ changed and no model weights are required.
 
 ```bash
 UV_PROJECT_ENVIRONMENT=venv/mcp uv sync --locked --no-default-groups --group mcp-test
-bash mcp/test/run-tests
+bash services/mcp/test/run-tests
 uv run --locked --group test pyright
 ```
 
 PostgreSQL and pgvector development/test prerequisites are the same as
-`database/test/test-setup`. CI runs this suite alongside the pipeline unit tests.
+`services/database/test/test-setup`. CI runs this suite alongside the pipeline unit tests.
 Container build and actual-model checks are separate from these fast tests.

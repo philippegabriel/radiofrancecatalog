@@ -2,7 +2,7 @@
 
 One PostgreSQL 17 container hosts `airflow` and `radiofrance` in the Compose
 `radiofrance-db-volume` volume (the exact Docker name, without a project prefix).
-The pgvector image runs the numbered SQL files in `database/init/` from
+The pgvector image runs the numbered SQL files in `services/database/init/` from
 `/docker-entrypoint-initdb.d/` when the PostgreSQL data directory is empty.
 There is no separate setup service or schema initialization command.
 `10-radiofrance.sql` creates the database, role and pgvector;
@@ -37,7 +37,7 @@ sudo docker compose up -d --wait --wait-timeout 300
 ```
 
 The Airflow UI login is restored from `.env` on startup; follow the login instructions
-in the [Airflow guide](../airflow/DEPLOYMENT.md). Preserve `.env`. These commands
+in the [Airflow guide](../../airflow/DEPLOYMENT.md). Preserve `.env`. These commands
 do not remove shared host files under `data/`, or the Hugging Face cache. No host PostgreSQL service or
 host data directory is modified. Other Docker volumes are not selected.
 
@@ -82,9 +82,9 @@ sudo docker compose restart postgres
 ## Developer checks
 
 ```bash
-bash -n database/test/test-setup
+bash -n services/database/test/test-setup
 docker compose config --quiet
-bash database/test/test-setup
+bash services/database/test/test-setup
 ```
 
 The test requires installed PostgreSQL binaries and pgvector. It creates a private
@@ -112,7 +112,7 @@ sudo docker compose run --rm database-loader \
   --chunk-root /data --download-root /data
 ```
 
-Replace `RUN` with the selected UTC timestamp; see [storage](../docs/storage.md).
+Replace `RUN` with the selected UTC timestamp; see [storage](../../docs/storage.md).
 Compose supplies the application credentials. The service uses read-only artifact
 mounts and installs no model libraries. Run names must be unique across imports;
 repeat loading of the same completed run verifies it and creates no duplicates.
@@ -171,7 +171,7 @@ application role without resetting the volume:
 
 ```bash
 psql -h 127.0.0.1 -p 55432 -U radiofrance -d radiofrance -W \
-  -v ON_ERROR_STOP=1 -f database/remove_checksums.sql
+  -v ON_ERROR_STOP=1 -f services/database/remove_checksums.sql
 ```
 
 Fresh installations already use the simplified schema. Rebuild all processing
@@ -194,7 +194,7 @@ The full pipeline refreshes `data/catalogue/index.html` and per-show pages after
 verified database loading. It reads all committed catalogue metadata, including
 episodes without transcripts. There is no CSV input or model inference.
 
-See [storage and upgrade instructions](../docs/storage.md) for setup and standalone
+See [storage and upgrade instructions](../../docs/storage.md) for setup and standalone
 export commands. The task reuses the database image and the host UID/GID. Pages
 are replaced individually; the count manifest is published last. A failed export
 leaves database commits intact and can be rerun independently. Existing root HTML
@@ -202,12 +202,12 @@ pages are untouched, and nothing is published automatically to GitHub Pages.
 
 ## Show registry
 
-`database/init/15-shows.sql` creates the `shows` table (integer identity ID, unique
+`services/database/init/15-shows.sql` creates the `shows` table (integer identity ID, unique
 slug, canonical URL, enabled) and seeds the six original shows before episodes is created.
 `episodes.show_id` references that ID. Existing volumes require the
 [catalogue naming migration](CATALOGUE_NAMES_MIGRATION.md), not a replay of initialization.
 The pipeline trigger form can register new URLs and select one, several or all
-enabled shows. See [setup and usage](../docs/storage.md#select-shows-or-register-new-ones).
+enabled shows. See [setup and usage](../../docs/storage.md#select-shows-or-register-new-ones).
 Episode tables and existing cutoffs are preserved.
 
 ## Database inventory
@@ -222,6 +222,6 @@ The view uses the caller's permissions and requires SELECT access to the counted
 tables. Its helper function uses one statement snapshot for consistent counts.
 `make inventory` also retains the separate per-programme episode summary.
 
-New database volumes install this through `database/init/40-inventory.sql`.
+New database volumes install this through `services/database/init/40-inventory.sql`.
 For an existing database, apply that file with psql as the application owner
 (`radiofrance`) or an administrator. It is repeatable and does not change data.

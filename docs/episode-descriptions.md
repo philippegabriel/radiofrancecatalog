@@ -22,12 +22,12 @@ There is no extra document prefix around the formatted title and description.
 ## Schema
 
 New database volumes create `episode_embedding` from
-`database/init/30-episode-description-schema.sql`. For an existing volume, apply
+`services/database/init/30-episode-description-schema.sql`. For an existing volume, apply
 that file once using the application database connection:
 
 ```bash
 psql -h 127.0.0.1 -p 55432 -U radiofrance -d radiofrance \
-  -X -v ON_ERROR_STOP=1 -f database/init/30-episode-description-schema.sql
+  -X -v ON_ERROR_STOP=1 -f services/database/init/30-episode-description-schema.sql
 ```
 
 The script adds only the new table and does not reset existing data. It is not a
@@ -102,7 +102,7 @@ A retry encoded zero new episodes and reused all 50 checkpoints. The first datab
 load wrote 50 rows; a second load changed zero rows. The generated local evidence
 was removed during data cleanup; the figures above describe that historical run.
 
-`database/sql/description_search.sql` provides description-only retrieval using
+`services/database/sql/description_search.sql` provides description-only retrieval using
 an explicit model ID and a compatible query vector. Three query smoke tests checked the
 retrieval path on the small sample; it is not a judged retrieval-quality benchmark
 or a comparison against the whole transcript corpus.

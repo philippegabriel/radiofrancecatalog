@@ -18,7 +18,7 @@ slug through a join, retaining the view's existing columns, column order, relati
 identity and grants. Search, cutoff and HTML queries use the renamed view.
 The loader resolves each metadata slug to an existing registry ID when writing.
 
-Fresh databases initialize `show_set` in `database/init/15-shows.sql`, before
+Fresh databases initialize `show_set` in `services/database/init/15-shows.sql`, before
 `20-application-schema.sql` creates `shows`. Existing volumes require the combined
 migration below. There is no intermediate migration to apply first: it starts
 from the original `rf`/`"show"` schema that has not yet been migrated.
@@ -35,7 +35,7 @@ and its volume; do not reset the database. Rebuild the affected images from the
 project root:
 
 ```bash
-sudo docker build -f download/Dockerfile -t radiofrance-download:dev .
+sudo docker build -f jobs/download/Dockerfile -t radiofrance-download:dev .
 sudo docker compose build airflow database-loader mcp
 ```
 
@@ -52,7 +52,7 @@ Apply the migration once, using the current source file via stdin:
 
 ```bash
 sudo docker compose exec -T postgres psql -U airflow -d radiofrance \
-  -v ON_ERROR_STOP=1 < database/migrate_show_id.sql
+  -v ON_ERROR_STOP=1 < services/database/migrate_show_id.sql
 ```
 
 It takes short exclusive locks on the registry and catalogue, rejects any unmatched
@@ -103,7 +103,7 @@ If rollback is needed, stop application containers again and run:
 ```bash
 sudo docker compose stop airflow mcp
 sudo docker compose exec -T postgres psql -U airflow -d radiofrance \
-  -v ON_ERROR_STOP=1 < database/rollback_show_id.sql
+  -v ON_ERROR_STOP=1 < services/database/rollback_show_id.sql
 ```
 
 This reconstructs text slugs from the registry, restores the old primary key

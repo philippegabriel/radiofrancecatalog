@@ -1,4 +1,4 @@
-For the current directory layout and upgrade commands, see [pipeline storage](../docs/storage.md).
+For the current directory layout and upgrade commands, see [pipeline storage](../../docs/storage.md).
 
 # EmbeddingGemma 2 stage
 
@@ -30,7 +30,7 @@ model files cause a clear failure. Processing does not download anything.
 From the project root:
 
 ```bash
-sudo docker build -f embedding/Dockerfile -t radiofrance-embedding:dev .
+sudo docker build -f jobs/embedding/Dockerfile -t radiofrance-embedding:dev .
 # Create shared corpus directories first; see docs/storage.md.
 sudo docker run --rm --init --network none --memory 4g \
   --user "$(id -u):$(id -g)" \
@@ -79,7 +79,7 @@ the selected chunk artifacts and cache-path configuration. The worker verifies
 the pinned model cache and performs inference. Airflow then verifies the output,
 source provenance and recorded model inventory. The worker has no network, uses
 a read-only model cache and a writable shared data mount and 4 GiB limit.
-NPY files accumulate in the model/revision/strategy corpus; only completion manifests are per run. See [storage](../docs/storage.md).
+NPY files accumulate in the model/revision/strategy corpus; only completion manifests are per run. See [storage](../../docs/storage.md).
 
 ## Outputs and retries
 

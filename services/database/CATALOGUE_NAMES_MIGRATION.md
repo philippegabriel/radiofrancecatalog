@@ -18,11 +18,11 @@ Fresh database initialization already creates these final names.
 Finish active runs, rebuild consumers, and stop readers/writers before applying:
 
 ```bash
-sudo docker build -f download/Dockerfile -t radiofrance-download:dev .
+sudo docker build -f jobs/download/Dockerfile -t radiofrance-download:dev .
 sudo docker compose build airflow database-loader mcp
 sudo docker compose stop airflow mcp
 sudo docker compose exec -T postgres psql -U airflow -d radiofrance \
-  -v ON_ERROR_STOP=1 < database/rename_catalogue_tables.sql
+  -v ON_ERROR_STOP=1 < services/database/rename_catalogue_tables.sql
 ```
 
 Run this script once against the intermediate schema, not the original `rf`
@@ -45,6 +45,6 @@ sudo docker compose --profile mcp up -d --wait --wait-timeout 300 mcp
 ```
 
 To reverse only this naming change, stop consumers and apply
-`database/rollback_catalogue_names.sql` using the same psql command. Restore the
+`services/database/rollback_catalogue_names.sql` using the same psql command. Restore the
 intermediate application code/images before restarting. To reverse the earlier
 integer-ID migration as well, apply its rollback only after this naming rollback.

@@ -32,10 +32,10 @@ assets are not needed for the target design.
 3. Add chunking and CPU embedding containers, one stage at a time.
    Both stages now have jobs, containers and manually triggered Airflow DAGs;
    the embedding stage uses SentenceTransformers FP32 with normalized 256D output.
-   See [the embedding guide](../embedding/README.md).
+   See [the embedding guide](../jobs/embedding/README.md).
 4. Add database loading in three reviewable increments:
    database container/setup → schema and loader → Airflow integration.
-   [Container/setup and the transactional loader](../database/README.md) are
+   [Container/setup and the transactional loader](../services/database/README.md) are
    available now. First-start initialization creates the application tables; loading is an
    explicit command. The `radiofrance_database` DAG now launches that command
    and verifies the committed results. `radiofrance_pipeline` now coordinates
@@ -44,7 +44,7 @@ assets are not needed for the target design.
 6. Run [code validation](../ci/README.md) on pushes and pull requests. Full
    containerized pipeline integration in GitHub Actions remains a separate step.
 
-The [download sample](../download/README.md) already supports files and
+The [download sample](../jobs/download/README.md) already supports files and
 container execution. Its manifest records artifact paths and counts. Keep that
 boundary and publish completion only after successful processing. Downloads read
 the committed per-show PostgreSQL cutoff and publish JSON metadata deltas. Only successful final loading advances that cutoff.

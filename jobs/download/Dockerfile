@@ -6,7 +6,7 @@ WORKDIR /app
 ENV PATH="/app/.venv/bin:${PATH}"
 COPY pyproject.toml uv.lock /app/
 COPY src /app/src
-COPY database/sql /app/database/sql
+COPY services/database/sql /app/services/database/sql
 RUN uv sync --locked --no-default-groups --group download --no-editable
 USER 10001:10001
 ENTRYPOINT ["python", "-m", "radiofrance.jobs.download"]

@@ -11,13 +11,13 @@ import unittest
 
 import psycopg2
 
-import database.test.test_database_job as job_fixtures
+import services.database.test.test_database_job as job_fixtures
 from radiofrance.jobs.database import load
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 
 
-@unittest.skipUnless('RF_TEST_DATABASE_DSN' in os.environ, 'use bash database/test/test-loader')
+@unittest.skipUnless('RF_TEST_DATABASE_DSN' in os.environ, 'use bash services/database/test/test-loader')
 class ShowIdMigrationTests(unittest.TestCase):
     def script(self, filename: str) -> subprocess.CompletedProcess[str]:
         """Apply a psql migration to the explicitly disposable database only."""
@@ -26,7 +26,7 @@ class ShowIdMigrationTests(unittest.TestCase):
         if filename == 'rollback_show_id.sql':
             result = self.script('rollback_catalogue_names.sql')
             self.assertEqual(result.returncode, 0, result.stderr)
-        result = subprocess.run([psql, '-X', '--dbname', self.dsn, '-f', str(ROOT / 'database' / filename)],
+        result = subprocess.run([psql, '-X', '--dbname', self.dsn, '-f', str(ROOT / 'services' / 'database' / filename)],
                               text=True, capture_output=True)
         if filename == 'migrate_show_id.sql' and result.returncode == 0:
             return self.script('rename_catalogue_tables.sql')

@@ -9,11 +9,11 @@ WORKDIR /app
 ENV PATH="/app/.venv/bin:${PATH}"
 COPY pyproject.toml uv.lock /app/
 COPY src /app/src
-COPY database/sql /app/database/sql
+COPY services/database/sql /app/services/database/sql
 RUN uv sync --locked --no-default-groups --group mcp --no-editable
 RUN useradd --uid 10001 --create-home mcp
-COPY mcp/server.py mcp/retrieval.py ./mcp/
-COPY mcp/sql/ ./mcp/sql/
+COPY services/mcp/server.py services/mcp/retrieval.py ./services/mcp/
+COPY services/mcp/sql/ ./services/mcp/sql/
 USER mcp
 EXPOSE 8000
-CMD ["python", "mcp/server.py"]
+CMD ["python", "services/mcp/server.py"]

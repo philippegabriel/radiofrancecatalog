@@ -9,6 +9,6 @@ ENV UV_PYTHON_DOWNLOADS=never UV_LINK_MODE=copy UV_NO_CACHE=1 \
     PATH="/opt/radiofrance-package/.venv/bin:${PATH}"
 COPY --chown=airflow:root pyproject.toml uv.lock ./
 COPY --chown=airflow:root src ./src
-COPY --chown=airflow:root database/sql ./database/sql
+COPY --chown=airflow:root services/database/sql ./services/database/sql
 # Isolate the locked application environment from the base image's user-site packages.
 RUN uv sync --locked --no-default-groups --group airflow --no-editable

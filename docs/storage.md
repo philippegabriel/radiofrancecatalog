@@ -59,9 +59,9 @@ Rebuild all job images and Airflow before triggering another run:
 
 ```bash
 bash airflow/configure
-sudo docker build -f download/Dockerfile -t radiofrance-download:dev .
-sudo docker build -f chunking/Dockerfile -t radiofrance-chunk:dev .
-sudo docker build -f embedding/Dockerfile -t radiofrance-embedding:dev .
+sudo docker build -f jobs/download/Dockerfile -t radiofrance-download:dev .
+sudo docker build -f jobs/chunking/Dockerfile -t radiofrance-chunk:dev .
+sudo docker build -f jobs/embedding/Dockerfile -t radiofrance-embedding:dev .
 sudo docker compose build airflow database-loader
 sudo docker compose up -d --wait --wait-timeout 300 airflow
 ```
@@ -96,10 +96,10 @@ actual availability. Registrations remain even if a later download fails.
 
 ### Existing database upgrades
 
-Fresh volumes initialize the registry in `database/init/15-shows.sql`, before the
+Fresh volumes initialize the registry in `services/database/init/15-shows.sql`, before the
 application tables. Existing databases with text `rf.show` need the transactional
-[integer show-ID upgrade](../database/SHOW_ID_MIGRATION.md), not a replay of the
-first-start scripts. Then apply the [catalogue naming migration](../database/CATALOGUE_NAMES_MIGRATION.md). The guides include image rebuild, migration, verification
+[integer show-ID upgrade](../services/database/SHOW_ID_MIGRATION.md), not a replay of the
+first-start scripts. Then apply the [catalogue naming migration](../services/database/CATALOGUE_NAMES_MIGRATION.md). The guides include image rebuild, migration, verification
 and rollback commands. It preserves catalogue data and Airflow history.
 
 Rebuild the images using the upgrade commands above. Enable these seven DAGs:
@@ -186,7 +186,7 @@ of the parent also stops further monitor polling; use a fresh run for recovery.
 Build updated code before the next run:
 
 ```bash
-sudo docker build -f embedding/Dockerfile -t radiofrance-embedding:dev .
+sudo docker build -f jobs/embedding/Dockerfile -t radiofrance-embedding:dev .
 sudo docker compose build airflow
 sudo docker compose up -d --wait --wait-timeout 300 airflow
 ```
@@ -224,7 +224,7 @@ To deploy this change, rebuild the download image and Airflow, then recreate
 Airflow after current runs finish:
 
 ```bash
-sudo docker build -f download/Dockerfile -t radiofrance-download:dev .
+sudo docker build -f jobs/download/Dockerfile -t radiofrance-download:dev .
 sudo docker compose build airflow
 sudo docker compose up -d --wait --wait-timeout 300 airflow
 ```

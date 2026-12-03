@@ -50,18 +50,18 @@ fi
 [[ "$(psql -XAt -d radiofrance -c 'SELECT count(*) FROM shows')" = 6 ]]
 echo 'Passed: first-start SQL, restart persistence, application login, vector(256), restricted role and Airflow access denied.'
 if [[ "${RF_VALIDATE_LOADER:-0}" = 1 ]]; then
-  cd "$database_dir/.."
+  cd "$database_dir/../.."
   (
     export PGUSER=radiofrance PGDATABASE=radiofrance PGPASSWORD="$RF_DATABASE_PASSWORD"
     export RF_TEST_DATABASE_DSN=''
-    uv run --locked --group test python -m unittest discover -s database/test -p 'test_*.py'
+    uv run --locked --group test python -m unittest discover -s services/database/test -p 'test_*.py'
     uv run --locked --group test python -m unittest discover -s airflow/test -p 'test_*.py'
   )
 fi
 if [[ "${RF_VALIDATE_MCP:-0}" = 1 ]]; then
-  cd "$database_dir/.."
-  RF_MCP_DATABASE_PASSWORD=mcp-test-password psql -X -v ON_ERROR_STOP=1 -d radiofrance -f mcp/sql/access.sql > /dev/null
+  cd "$database_dir/../.."
+  RF_MCP_DATABASE_PASSWORD=mcp-test-password psql -X -v ON_ERROR_STOP=1 -d radiofrance -f services/mcp/sql/access.sql > /dev/null
   PGUSER=radiofrance PGDATABASE=radiofrance PGPASSWORD="$RF_DATABASE_PASSWORD" \
     UV_PROJECT_ENVIRONMENT="${RF_MCP_TEST_ENVIRONMENT:-$PWD/venv/mcp}" \
-      uv run --locked --no-default-groups --group mcp-test python -m unittest discover -s mcp/test -p 'test_*.py'
+      uv run --locked --no-default-groups --group mcp-test python -m unittest discover -s services/mcp/test -p 'test_*.py'
 fi

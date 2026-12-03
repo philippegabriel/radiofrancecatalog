@@ -38,7 +38,7 @@ missing FP32 normalized 256D EmbeddingGemma 2 vectors, then verify all listed ou
 For a full run, trigger radiofrance_pipeline instead.
 
 ## Configuration and running
-Follow embedding/README.md to build radiofrance-embedding:dev and download the
+Follow jobs/embedding/README.md to build radiofrance-embedding:dev and download the
 pinned model into the standard Hugging Face cache. Set RF_HF_HUB_CACHE in .env.
 Supply chunk_run as <timestamp>/<show>/chunk relative to data/runs. The parent explicitly passes the show and output folder. The container has no network and the model mount is
 read-only. Host UID/GID is used to publish shared data files.
