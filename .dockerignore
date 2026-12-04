@@ -6,9 +6,8 @@
 !src/**
 src/**/__pycache__/**
 !jobs/
-!jobs/database-loader/
-!jobs/database-loader/database_loader/
-!jobs/database-loader/database_loader/*.py
+!jobs/catalogue/
+!jobs/catalogue/*.py
 !jobs/download/
 !jobs/download/*.py
 !jobs/download/
@@ -25,9 +24,6 @@ src/**/__pycache__/**
 !jobs/embedding/*.pyrequirements.txt
 !services/
 !services/database/
-!jobs/database-loader/
-!jobs/database-loader/database_loader/
-!jobs/database-loader/database_loader/*.pyDockerfile
 !services/database/sql/
 !services/database/sql/*.sql
 !services/database/sql/__init__.py
