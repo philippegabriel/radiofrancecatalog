@@ -11,13 +11,13 @@ import psycopg2
 
 from embedding.transcript_database_job import model_identity as transcript_identity
 from embedding.description_database_job import embed_descriptions, model_identity
-from radiofrance.libs.catalogue import CatalogueRow
+from radiofrance.libs.radiofrance.episodes import CatalogueRow
 from radiofrance.libs.database.insert_description_embeddings import PendingDescription, insert_description_embedding, register_description_model
 from radiofrance.libs.database.insert_transcript_embeddings import register_run_model
 from radiofrance.libs.database.insert_episodes import insert_episode
 from radiofrance.libs.database.runs import create_or_get_run
-from radiofrance.libs.programmes import ProgrammeSelection
-from radiofrance.libs.run_metrics import show_metrics
+from radiofrance.libs.radiofrance.shows import ShowSelection
+from radiofrance.libs.database.run_metrics import show_metrics
 
 
 class FakeEncoder:
@@ -40,7 +40,7 @@ class DescriptionRunTests(unittest.TestCase):
     def setUp(self) -> None:
         self.dsn = os.environ['RF_TEST_DATABASE_DSN']
         self.shows = ['test-' + uuid4().hex for _ in range(2)]
-        selection: ProgrammeSelection = {'shows': [], 'all_enabled': False, 'new_show_url': [
+        selection: ShowSelection = {'shows': [], 'all_enabled': False, 'new_show_url': [
             f'https://www.radiofrance.fr/franceculture/podcasts/{show}' for show in self.shows]}
         self.runs = [create_or_get_run(self.dsn, 'test-' + str(uuid4()), selection, None, None)['id'] for _ in range(2)]
         self.episodes: list[int] = []

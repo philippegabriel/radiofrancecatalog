@@ -9,7 +9,7 @@ import psycopg2
 from download.fetch_transcripts import aod_uuid, fetch_transcript
 from radiofrance.libs.database.insert_episodes import episode_run_context
 from radiofrance.libs.database.insert_transcripts import find_episodes_needing_transcripts, insert_transcript
-from radiofrance.libs.transcript_json import validate_segments
+from radiofrance.libs.radiofrance.transcript_json import validate_segments
 
 
 def download_transcripts(run_id: int, show: str, dsn: str = '', delay: float = 1.0, page_size: int = 100) -> int:

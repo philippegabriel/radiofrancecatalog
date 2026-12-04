@@ -1,8 +1,7 @@
 # Processing database access
 
 This package provides episode-scoped operations shared by pipeline jobs. SQL
-statements live in `sql/` and are included in the installed package. It is an
-incremental foundation: the existing pipeline still uses its current loader.
+statements live in `sql/` and are included in the installed package. Pipeline stages commit their results through this database access layer.
 
 `find_episodes_needing_chunks` reads a bounded, ordered page for one run,
 show and strategy. End the read transaction before doing expensive work, and advance
@@ -19,13 +18,9 @@ only accepts selected episodes with non-empty transcripts. A successful save
 records the creating run. The caller is responsible for generating the complete
 list of chunks; the database cannot independently validate its completeness.
 
-Additional domain operations will be added as the corresponding stages migrate.
-
 `create_or_get_run` atomically registers selected shows, records the chunk
 strategy and creates the run and its show selection. Retrying the same Airflow
-run reuses the stored selection and rejects different date bounds. The model ID
-is not populated yet: the existing embedding stage determines its complete
-model configuration, including runtime package versions, inside its container.
+run reuses the stored selection and rejects different date bounds. The transcript embedding stage registers the compatible model identity when it runs.
 `run_episodes` is populated by the later episode download stage.
 
 `episode_run_context`, `select_existing_episodes` and `insert_episode` support

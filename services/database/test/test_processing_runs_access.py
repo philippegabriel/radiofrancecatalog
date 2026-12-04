@@ -8,7 +8,7 @@ from uuid import uuid4
 import psycopg2
 
 from radiofrance.libs.database.runs import create_or_get_run
-from radiofrance.libs.programmes import ProgrammeSelection
+from radiofrance.libs.radiofrance.shows import ShowSelection
 
 
 @unittest.skipUnless('RF_TEST_DATABASE_DSN' in os.environ, 'use bash services/database/test/test-loader')
@@ -23,9 +23,9 @@ class ProcessingRunAccessTests(unittest.TestCase):
             cursor.execute('DELETE FROM runs WHERE airflow_run_id = %s', (self.airflow_id,))
 
     def test_retry_reuses_frozen_selection_and_rejects_date_change(self) -> None:
-        selection: ProgrammeSelection = {'shows': ['affaires-sensibles'], 'all_enabled': False, 'new_show_url': []}
+        selection: ShowSelection = {'shows': ['affaires-sensibles'], 'all_enabled': False, 'new_show_url': []}
         first = create_or_get_run(self.dsn, self.airflow_id, selection, '2020-01-01', '2020-12-31')
-        changed: ProgrammeSelection = {'shows': ['les-pieds-sur-terre'], 'all_enabled': False, 'new_show_url': []}
+        changed: ShowSelection = {'shows': ['les-pieds-sur-terre'], 'all_enabled': False, 'new_show_url': []}
         retry = create_or_get_run(self.dsn, self.airflow_id, changed, '2020-01-01', '2020-12-31')
         self.assertEqual(first, retry)
         self.assertEqual([show['slug'] for show in retry['shows']], ['affaires-sensibles'])
@@ -41,7 +41,7 @@ class ProcessingRunAccessTests(unittest.TestCase):
 
     def test_registration_rolls_back_on_invalid_selection(self) -> None:
         slug = 'test-' + uuid4().hex
-        selection: ProgrammeSelection = {'shows': ['missing-show'], 'all_enabled': False,
+        selection: ShowSelection = {'shows': ['missing-show'], 'all_enabled': False,
             'new_show_url': [f'https://www.radiofrance.fr/franceculture/podcasts/{slug}']}
         with self.assertRaises(ValueError):
             create_or_get_run(self.dsn, self.airflow_id, selection, None, None)

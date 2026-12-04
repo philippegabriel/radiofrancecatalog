@@ -83,7 +83,7 @@ class PipelineTests(unittest.TestCase):
     def test_single_show_selection_uses_registered_url_when_blank(self) -> None:
         """Select an existing show without manually copying its URL into the form."""
         url = 'https://www.radiofrance.fr/franceculture/podcasts/new-show'
-        with patch.object(pipeline, 'resolve_programmes', return_value=[{'slug': 'new-show', 'url': url, 'enabled': True}]):
+        with patch.object(pipeline, 'resolve_shows', return_value=[{'slug': 'new-show', 'url': url, 'enabled': True}]):
             state = pipeline.prepare_pipeline.function('manual__2026-11-03T14:30:00+00:00', {'show': 'new-show', 'show_url': ''})
         self.assertTrue(state['download'].endswith('__download'))
 

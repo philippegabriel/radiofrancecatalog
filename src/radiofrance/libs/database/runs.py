@@ -8,19 +8,20 @@ from typing import TypedDict
 
 import psycopg2
 
-from radiofrance.libs.programmes import Programme, ProgrammeSelection, resolve_programmes_in_transaction
+from radiofrance.libs.radiofrance.shows import Show, ShowSelection
+from radiofrance.libs.database.shows import resolve_shows_in_transaction
 
 
 class ProcessingRun(TypedDict):
     id: int
-    shows: list[Programme]
+    shows: list[Show]
 
 
 def _sql(name: str) -> str:
     return files('radiofrance.libs.database').joinpath('sql', f'{name}.sql').read_text(encoding='utf-8')
 
 
-def create_or_get_run(dsn: str, airflow_run_id: str, selection: ProgrammeSelection,
+def create_or_get_run(dsn: str, airflow_run_id: str, selection: ShowSelection,
                       start_date: str | None, end_date: str | None) -> ProcessingRun:
     """Create a run and freeze its shows, or recover that selection after a retry.
 
@@ -48,12 +49,12 @@ def create_or_get_run(dsn: str, airflow_run_id: str, selection: ProgrammeSelecti
                 if (row[1], row[2]) != (start, end):
                     raise ValueError('Existing run has different date bounds')
                 cursor.execute(_sql('processing_run_shows'), (row[0],))
-                shows: list[Programme] = [{'slug': item[0], 'url': item[1], 'enabled': item[2]}
+                shows: list[Show] = [{'slug': item[0], 'url': item[1], 'enabled': item[2]}
                                           for item in cursor.fetchall()]
                 if not shows:
                     raise ValueError('Existing run has no selected shows')
                 return {'id': row[0], 'shows': shows}
-            shows = resolve_programmes_in_transaction(selection, connection)
+            shows = resolve_shows_in_transaction(selection, connection)
             cursor.execute(_sql('register_chunk_strategy'), (strategy,))
             strategy_id = cursor.fetchone()[0]
             cursor.execute(_sql('insert_processing_run'), (airflow_run_id, start, end, strategy_id))

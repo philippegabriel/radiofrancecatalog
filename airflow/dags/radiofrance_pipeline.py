@@ -14,10 +14,12 @@ from airflow.providers.standard.sensors.python import PythonSensor
 from docker.types import Mount
 from psycopg2.extensions import make_dsn
 
-from radiofrance.libs.date_range import date_range
-from radiofrance.libs.run_metrics import ShowMetrics, show_metrics, describe_metrics, run_totals
+from radiofrance.libs.radiofrance.date_range import date_range
+from radiofrance.libs.database.run_metrics import ShowMetrics, show_metrics
+from run_metrics import describe_metrics, run_totals
 
-from radiofrance.libs.programmes import ProgrammeSelection, read_show_choices, registry_dsn
+from radiofrance.libs.radiofrance.shows import ShowSelection
+from radiofrance.libs.database.shows import read_show_choices, registry_dsn
 from radiofrance.libs.database.runs import create_or_get_run
 
 
@@ -137,7 +139,7 @@ including failed or skipped work. The monitor observes but does not hide failure
             user='radiofrance', password=password)
         if dsn is None:
             raise ValueError('Could not construct application database connection')
-        selection: ProgrammeSelection = {'shows': cast(list[str], params['shows']),
+        selection: ShowSelection = {'shows': cast(list[str], params['shows']),
             'all_enabled': cast(bool, params['all_enabled']),
             'new_show_url': cast(list[str], params['new_show_url'])}
         processing_run = create_or_get_run(dsn, run_id, selection, bounds['from_date'], bounds['to_date'])

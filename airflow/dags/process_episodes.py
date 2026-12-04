@@ -4,8 +4,9 @@ from collections.abc import Mapping
 import re
 from typing import Literal, TypedDict
 
-from radiofrance.libs.date_range import date_range
-from radiofrance.libs.programmes import show_url as validate_show_url, read_show_choices, resolve_programmes, registry_dsn
+from radiofrance.libs.radiofrance.date_range import date_range
+from radiofrance.libs.radiofrance.shows import show_url as validate_show_url
+from radiofrance.libs.database.shows import read_show_choices, resolve_shows, registry_dsn
 
 from airflow.sdk import DAG, Param, task
 from airflow.sdk.definitions.param import ParamsDict
@@ -100,9 +101,9 @@ shows have succeeded.
             raise ValueError('Invalid show slug')
         url = params.get('show_url')
         if not url:
-            url = resolve_programmes({'shows': [show], 'all_enabled': False, 'new_show_url': []}, registry_dsn())[0]['url']
+            url = resolve_shows({'shows': [show], 'all_enabled': False, 'new_show_url': []}, registry_dsn())[0]['url']
         if validate_show_url(url)['slug'] != show:
-            raise ValueError('Programme URL does not match show')
+            raise ValueError('Show URL does not match show')
         return {'description_embedding': run_reference(run_id, 'description_embedding'),
             'download': run_reference(run_id, 'download'), 'transcript': run_reference(run_id, 'transcript'),
             'chunk': run_reference(run_id, 'chunk'), 'transcript_embedding': run_reference(run_id, 'transcript_embedding')}

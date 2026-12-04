@@ -17,11 +17,12 @@ from psycopg2.extensions import cursor as Cursor
 from embedding.description_embedding import Configuration as DescriptionConfiguration, verify_output as verify_descriptions
 from chunking.job import ChunkManifest, DownloadManifest, contained_file, validate_source, verify_output as verify_chunks
 from embedding.transcript_embedding import EmbeddingManifest, EmbeddingRow, read_vectors, verify_output as verify_embeddings
-from radiofrance.libs.storage import artifact_root, run_reference, ensure_directory, replace_file
-from radiofrance.libs.types import TranscriptSegment
-from radiofrance.libs.transcript_json import read_segments
+from radiofrance.libs.artifacts.storage import artifact_root, run_reference, ensure_directory, replace_file
+from radiofrance.libs.radiofrance.types import TranscriptSegment
+from radiofrance.libs.artifacts.transcripts import read_segments
 
-from radiofrance.libs.catalogue import CatalogueRow, EpisodeFiles, read_episode_rows
+from radiofrance.libs.radiofrance.episodes import CatalogueRow
+from radiofrance.libs.artifacts.episodes import EpisodeFiles, read_episode_rows
 
 from importlib.resources import files
 

@@ -5,7 +5,7 @@ from typing import TypedDict
 
 from psycopg2.extensions import STATUS_READY, connection as Connection
 
-from radiofrance.libs.types import TranscriptSegment
+from radiofrance.libs.radiofrance.types import TranscriptSegment
 
 
 class PendingTranscript(TypedDict):

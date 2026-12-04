@@ -9,7 +9,8 @@ from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, str(Path(__file__).parent.parent / 'dags'))
 import radiofrance_pipeline as parent
-from radiofrance.libs.run_metrics import ShowMetrics, describe_metrics, run_totals
+from radiofrance.libs.database.run_metrics import ShowMetrics
+from run_metrics import describe_metrics, run_totals
 
 
 class RunMetricsTests(unittest.TestCase):

@@ -11,11 +11,11 @@ from unittest.mock import patch
 import download.job as job
 import download.fetch_transcripts as fetchtranscript
 import download.fetch_episodes as rf_dump
-from radiofrance.libs.catalogue import FIELDS, read_rows
+from radiofrance.libs.artifacts.episodes import FIELDS, read_rows
 from download.download_state import DownloadState
-from radiofrance.libs.date_range import date_range
-from radiofrance.libs.types import GraphQLData
-from radiofrance.libs.types import EpisodeRow, Transcript
+from radiofrance.libs.radiofrance.date_range import date_range
+from radiofrance.libs.radiofrance.types import GraphQLData
+from radiofrance.libs.radiofrance.types import EpisodeRow, Transcript
 
 
 def episode(episode_id: str, timestamp: int) -> EpisodeRow:
@@ -218,7 +218,7 @@ class DownloadJobTests(unittest.TestCase):
 
     def test_shared_metadata_is_selected_by_manifest_and_not_duplicated_in_run(self) -> None:
         """Store episode JSON in the shared corpus and retain only references in a run."""
-        from radiofrance.libs.catalogue import read_episode_rows
+        from radiofrance.libs.artifacts.episodes import read_episode_rows
         with tempfile.TemporaryDirectory() as temporary:
             data = Path(temporary) / 'data'
             data.mkdir()

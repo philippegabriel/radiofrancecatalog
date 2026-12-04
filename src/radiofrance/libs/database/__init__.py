@@ -1,4 +1,4 @@
-"""Domain operations for the Radio France application database."""
+"""Helpers for the RadioFrance database."""
 
 from .insert_chunks import ChunkRecord, find_episodes_needing_chunks, insert_chunk_set
 

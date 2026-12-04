@@ -6,7 +6,7 @@ import tempfile
 import time
 from typing import TypedDict
 
-from radiofrance.libs.storage import ensure_directory
+from radiofrance.libs.artifacts.storage import ensure_directory
 
 
 class EmbeddingProgress(TypedDict):

@@ -7,8 +7,8 @@ from uuid import UUID
 
 from psycopg2.extensions import STATUS_READY, connection as Connection
 
-from radiofrance.libs.catalogue import CatalogueRow
-from radiofrance.libs.date_range import date_range
+from radiofrance.libs.radiofrance.episodes import CatalogueRow
+from radiofrance.libs.radiofrance.date_range import date_range
 
 
 class EpisodeRunContext(TypedDict):

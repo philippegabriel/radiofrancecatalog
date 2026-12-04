@@ -10,7 +10,7 @@ import time
 from pathlib import Path
 from collections.abc import Iterator
 from typing import TextIO, cast
-from radiofrance.libs.types import Transcript
+from radiofrance.libs.radiofrance.types import Transcript
 
 import requests
 

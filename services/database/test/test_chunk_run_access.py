@@ -10,12 +10,12 @@ import psycopg2
 from psycopg2.extensions import connection as Connection
 
 from chunking.database_job import chunk_episodes
-from radiofrance.libs.catalogue import CatalogueRow
+from radiofrance.libs.radiofrance.episodes import CatalogueRow
 from radiofrance.libs.database.insert_chunks import ChunkRecord, insert_chunk_set
 from radiofrance.libs.database.insert_episodes import insert_episode
 from radiofrance.libs.database.insert_transcripts import insert_transcript
 from radiofrance.libs.database.runs import create_or_get_run
-from radiofrance.libs.programmes import ProgrammeSelection
+from radiofrance.libs.radiofrance.shows import ShowSelection
 
 
 @unittest.skipUnless('RF_TEST_DATABASE_DSN' in os.environ, 'use bash services/database/test/test-loader')
@@ -23,7 +23,7 @@ class ChunkRunTests(unittest.TestCase):
     def setUp(self) -> None:
         self.dsn = os.environ['RF_TEST_DATABASE_DSN']
         self.shows = ['test-' + uuid4().hex for _ in range(2)]
-        selection: ProgrammeSelection = {'shows': [], 'all_enabled': False, 'new_show_url': [
+        selection: ShowSelection = {'shows': [], 'all_enabled': False, 'new_show_url': [
             f'https://www.radiofrance.fr/franceculture/podcasts/{show}' for show in self.shows]}
         self.runs = [create_or_get_run(self.dsn, 'test-' + str(uuid4()), selection, None, None)['id'] for _ in range(2)]
         self.episodes: list[int] = []

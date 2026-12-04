@@ -61,7 +61,7 @@ class EmbeddingJobTests(unittest.TestCase):
     def test_interrupted_shared_run_reuses_completed_episode(self) -> None:
         """A later episode failure leaves the first validated matrix reusable without inference."""
         from unittest.mock import patch
-        from radiofrance.libs.storage import EMBEDDING_DIRECTORY
+        from radiofrance.libs.artifacts.storage import EMBEDDING_DIRECTORY
         with tempfile.TemporaryDirectory() as temporary:
             data = Path(temporary) / 'data'
             data.mkdir()

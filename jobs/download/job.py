@@ -8,12 +8,13 @@ import re
 import tempfile
 import time
 from typing import TypedDict, NotRequired
-from radiofrance.libs.date_range import DateRange, date_range
-from radiofrance.libs.storage import ensure_directory, publish, shared_metadata, replace_file
-from radiofrance.libs.programmes import show_url as validate_show_url
+from radiofrance.libs.radiofrance.date_range import DateRange, date_range
+from radiofrance.libs.artifacts.storage import ensure_directory, publish, shared_metadata, replace_file
+from radiofrance.libs.radiofrance.shows import show_url as validate_show_url
 from download.episode_selection import read_selection
 
-from radiofrance.libs.catalogue import SHOWS, CatalogueRow, EpisodeFiles, read_rows
+from radiofrance.libs.radiofrance.episodes import CatalogueRow
+from radiofrance.libs.artifacts.episodes import SHOWS, EpisodeFiles, read_rows
 from download.download_state import read_download_state
 from download.fetch_transcripts import aod_uuid, fetch_transcript, write_transcript_json
 from download.fetch_episodes import fetch_all
@@ -79,7 +80,7 @@ def run_download(show: str, output: Path, api_key: str,
         show_url = f'https://www.radiofrance.fr/{SHOWS[show]}/podcasts/{show}'
     programme = validate_show_url(show_url)
     if programme['slug'] != show:
-        raise ValueError('Programme URL does not match the selected show')
+        raise ValueError('Show URL does not match the selected show')
     if not api_key.strip():
         raise ValueError('RADIOFRANCE_API_KEY is missing or empty. Export it before running the download job.')
     api_key = api_key.strip()

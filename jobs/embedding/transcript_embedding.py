@@ -11,9 +11,9 @@ from pathlib import Path
 import re
 import tempfile
 import time
-from radiofrance.libs.progress import EmbeddingReporter
+from embedding.progress import EmbeddingReporter
 from typing import Protocol, TypedDict, cast, NotRequired
-from radiofrance.libs.storage import ensure_directory, artifact_root, publish, shared_metadata, EMBEDDING_DIRECTORY, MODEL_REVISION, run_reference
+from radiofrance.libs.artifacts.storage import ensure_directory, artifact_root, publish, shared_metadata, EMBEDDING_DIRECTORY, MODEL_REVISION, run_reference
 
 import numpy as np
 

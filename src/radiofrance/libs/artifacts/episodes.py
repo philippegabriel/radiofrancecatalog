@@ -3,18 +3,7 @@ import json
 from pathlib import Path
 from typing import TypedDict, cast
 
-
-class CatalogueRow(TypedDict):
-    show: str
-    published_iso: str
-    published_ts: int
-    title: str
-    description: str
-    web_url: str
-    podcast_title: str
-    podcast_url: str
-    player_url: str
-    id: str
+from radiofrance.libs.radiofrance.episodes import CatalogueRow
 
 
 class EpisodeFiles(TypedDict, total=False):
@@ -57,7 +46,7 @@ def read_episode_rows(directory: Path, show: str) -> list[CatalogueRow]:
     Self-contained fixtures retain their single metadata list. Shared manifests
     list individual episode paths, never scan the corpus to select work.
     """
-    from radiofrance.libs.storage import artifact_root
+    from radiofrance.libs.artifacts.storage import artifact_root
     manifest = cast(EpisodeManifest, json.loads((directory / 'manifest.json').read_text()))
     root = artifact_root(directory)
     selection = manifest['episodes']

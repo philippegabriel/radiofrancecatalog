@@ -11,9 +11,9 @@ import psycopg2
 from download.episodes import download_episodes
 from radiofrance.libs.database.insert_episodes import insert_episode
 from radiofrance.libs.database.runs import create_or_get_run
-from radiofrance.libs.catalogue import CatalogueRow
-from radiofrance.libs.programmes import ProgrammeSelection
-from radiofrance.libs.types import EpisodeRow
+from radiofrance.libs.radiofrance.episodes import CatalogueRow
+from radiofrance.libs.radiofrance.shows import ShowSelection
+from radiofrance.libs.radiofrance.types import EpisodeRow
 
 
 @unittest.skipUnless('RF_TEST_DATABASE_DSN' in os.environ, 'use bash services/database/test/test-loader')
@@ -22,7 +22,7 @@ class EpisodeRunAccessTests(unittest.TestCase):
         self.dsn = os.environ['RF_TEST_DATABASE_DSN']
         self.slug = 'test-' + uuid4().hex
         self.url = f'https://www.radiofrance.fr/franceculture/podcasts/{self.slug}'
-        selection: ProgrammeSelection = {'shows': [], 'all_enabled': False, 'new_show_url': [self.url]}
+        selection: ShowSelection = {'shows': [], 'all_enabled': False, 'new_show_url': [self.url]}
         self.run1 = create_or_get_run(self.dsn, 'test-' + str(uuid4()), selection, None, None)['id']
         self.run2 = create_or_get_run(self.dsn, 'test-' + str(uuid4()), selection, None, None)['id']
         self.rows: list[EpisodeRow] = []

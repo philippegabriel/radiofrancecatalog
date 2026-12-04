@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 import tempfile
 from typing import TypedDict, cast, NotRequired
-from radiofrance.libs.storage import ensure_directory, artifact_root, publish, shared_metadata, CHUNK_DIRECTORY
+from radiofrance.libs.artifacts.storage import ensure_directory, artifact_root, publish, shared_metadata, CHUNK_DIRECTORY
 
 
 class TranscriptArtifact(TypedDict):

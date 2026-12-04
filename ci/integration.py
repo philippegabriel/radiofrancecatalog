@@ -18,7 +18,7 @@ from urllib.request import Request, urlopen
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from download.episode_selection import read_selection
-from radiofrance.libs.storage import CHUNK_DIRECTORY, EMBEDDING_DIRECTORY
+from radiofrance.libs.artifacts.storage import CHUNK_DIRECTORY, EMBEDDING_DIRECTORY
 
 FIXTURE = ROOT / 'ci/fixtures/le-cours-de-l-histoire.json'
 SHOW = 'le-cours-de-l-histoire'

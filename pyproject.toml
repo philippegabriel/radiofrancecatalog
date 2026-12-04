@@ -184,7 +184,7 @@ dev = ["pyright==1.1.414"]
 test = [{include-group = "airflow"}, {include-group = "download"}]
 
 [tool.setuptools]
-packages = ["radiofrance", "radiofrance.libs", "radiofrance.libs.database", "radiofrance.sql", "download", "chunking", "embedding", "database_loader"]
+packages = ["radiofrance", "radiofrance.libs", "radiofrance.libs.database", "radiofrance.libs.radiofrance", "radiofrance.libs.artifacts", "radiofrance.sql", "download", "chunking", "embedding", "database_loader"]
 
 [tool.setuptools.package-dir]
 radiofrance = "src/radiofrance"

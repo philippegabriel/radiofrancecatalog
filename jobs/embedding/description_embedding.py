@@ -15,9 +15,9 @@ from chunking.job import contained_file, validate_source
 from embedding.transcript_embedding import (DIMENSIONS, MAX_TOKENS, MODEL_ID, MODEL_REVISION,
     QUERY_PREFIX, SentenceEncoder, cached_snapshot, default_model_cache, readable_tree,
     read_vectors, verify_model, write_json)
-from radiofrance.libs.catalogue import read_episode_rows
-from radiofrance.libs.progress import EmbeddingReporter
-from radiofrance.libs.storage import ensure_directory, artifact_root, DESCRIPTION_DIRECTORY, shared_metadata, replace_file
+from radiofrance.libs.artifacts.episodes import read_episode_rows
+from embedding.progress import EmbeddingReporter
+from radiofrance.libs.artifacts.storage import ensure_directory, artifact_root, DESCRIPTION_DIRECTORY, shared_metadata, replace_file
 
 DIRECTORY = DESCRIPTION_DIRECTORY
 TEMPLATE = 'title: {title} | text: {description}'

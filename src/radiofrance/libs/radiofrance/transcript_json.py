@@ -1,15 +1,7 @@
-"""Read transcript source artifacts with stable, zero-based segment numbering."""
-import json
-from pathlib import Path
+"""Validate transcript responses with stable, zero-based segment numbering."""
 from typing import cast
 
-from radiofrance.libs.types import TranscriptSegment
-
-
-def read_segments(path: Path) -> list[TranscriptSegment]:
-    """Validate JSON segments, retaining blank text and original order for seq IDs."""
-    data: object = json.loads(path.read_text(encoding="utf-8"))
-    return validate_segments(data)
+from radiofrance.libs.radiofrance.types import TranscriptSegment
 
 
 def validate_segments(data: object) -> list[TranscriptSegment]:

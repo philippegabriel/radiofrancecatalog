@@ -11,8 +11,8 @@ import psycopg2
 from download.episode_selection import read_selection
 from download.fetch_episodes import fetch_all
 from radiofrance.libs.database.insert_episodes import episode_run_context, insert_episode, select_existing_episodes
-from radiofrance.libs.catalogue import CatalogueRow
-from radiofrance.libs.date_range import date_range
+from radiofrance.libs.radiofrance.episodes import CatalogueRow
+from radiofrance.libs.radiofrance.date_range import date_range
 
 
 def download_episodes(run_id: int, show: str, api_key: str, dsn: str = '',

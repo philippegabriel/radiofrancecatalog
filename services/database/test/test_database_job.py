@@ -20,9 +20,9 @@ from chunking.job import run_chunking
 import database_loader.job as job
 from embedding.transcript_embedding import run_embedding, write_json
 from jobs.embedding.test import test_transcript_embedding_job as fixtures
-from radiofrance.libs.catalogue import CatalogueRow
-from radiofrance.libs.storage import CHUNK_DIRECTORY
-from radiofrance.libs.types import Transcript
+from radiofrance.libs.radiofrance.episodes import CatalogueRow
+from radiofrance.libs.artifacts.storage import CHUNK_DIRECTORY
+from radiofrance.libs.radiofrance.types import Transcript
 
 
 @unittest.skipUnless('RF_TEST_DATABASE_DSN' in os.environ, 'requires an explicit disposable database; use bash services/database/test/test-loader')
@@ -145,13 +145,13 @@ class DatabaseJobTests(unittest.TestCase):
         import download.job as download_job
         from embedding.description_embedding import run_embedding as embed_descriptions
         from jobs.embedding.test.test_description_embedding import vectors
-        from radiofrance.libs.storage import CHUNK_DIRECTORY, EMBEDDING_DIRECTORY
+        from radiofrance.libs.artifacts.storage import CHUNK_DIRECTORY, EMBEDDING_DIRECTORY
         from jobs.download.test.test_download_job import episode
         identity = '11111111-1111-4111-8111-111111111111_5'
         row = episode(identity, 100)
         row['show'] = 'new-show'
-        from radiofrance.libs.programmes import resolve_programmes
-        resolve_programmes({'shows': [], 'all_enabled': False,
+        from radiofrance.libs.database.shows import resolve_shows
+        resolve_shows({'shows': [], 'all_enabled': False,
             'new_show_url': ['https://www.radiofrance.fr/franceculture/podcasts/new-show']}, self.dsn)
         transcript: Transcript = {'transcript': [{'start': 0, 'end': 1, 'text': 'Texte partagé.'}]}
         with tempfile.TemporaryDirectory() as directory:
