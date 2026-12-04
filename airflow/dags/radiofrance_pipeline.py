@@ -99,7 +99,15 @@ Automatic retries and child resets are disabled. See docs/storage.md.
 ## Unified live progress
 Open monitor_run > Logs in this parent run for all selected shows. It polls
 committed database counts every ten seconds, rescheduling
-between polls so it does not hold a worker slot. Counts include reused results as well as newly generated embeddings. Observed
+between polls so it does not hold a worker slot. Short, separate lines distinguish
+all five stages in a table: In scope, Existing, Processed and Remaining.
+Transcript counts include completed empty checks. Missing chunk sets are estimated
+from transcript characters and marked (estimated) until exact counts exist.
+Unknown database state or model compatibility is shown as Checking…;
+duration means estimated time remaining, or Calculating… until a rate is measured.
+If only one embedding stage has a measured rate, show its estimate and explicitly
+mark the other pending stage as untimed rather than suppressing the estimate.
+Remaining counts cover currently available chunks. Observed
 embedding commit throughput is measured between monitor samples; it includes
 processing and database time, and only changes when an episode is committed.
 The completion XCom contains per-show metrics and terminal processing states,
@@ -185,6 +193,13 @@ including failed or skipped work. The monitor observes but does not hide failure
         Read committed counts from the application database and task states through
         Airflow's SDK. Compute observed commit throughput from successive samples. Persist the last printed messages and sampling state in a temporary Airflow
         Variable across reschedules, logging the selected shows first and then only changes.
+        Use a table of In scope, Existing, Processed and Remaining for all stages.
+        Read the child download task state to avoid claiming a zero episode scope
+        before selection completes. Estimate unchunked transcript counts from
+        character lengths and explicitly label estimates. Show Checking… before
+        model registration and estimate remaining duration from
+        persisted transcript and description processing rates independently.
+        Publish partial duration estimates with untimed stages labelled explicitly.
         Delete the Variable after terminal completion. A cancelled run may leave one behind. Return final per-show metrics
         and terminal states in XCom; failed stages remain failures in the parent.
         Monitoring has no elapsed-time deadline; cancellation still stops it.
@@ -202,8 +217,8 @@ including failed or skipped work. The monitor observes but does not hide failure
         samples = cast(dict[str, dict[str, float]], saved.get('samples', {}))
         now = time.time()
         next_samples: dict[str, dict[str, float]] = {}
-        messages: dict[str, str] = {'selection': f'Selected shows ({len(requests)}): '
-            + ', '.join(request['conf']['show'] for request in requests)}
+        messages: dict[str, str] = {'selection': f'Selected shows ({len(requests)}):\n'
+            + '\n'.join('  ' + request['conf']['show'] for request in requests)}
         if requests:
             conf = requests[0]['conf']
             messages['date_range'] = ('Date range (Europe/Paris): '
@@ -212,19 +227,37 @@ including failed or skipped work. The monitor observes but does not hide failure
         for request in requests:
             show = request['conf']['show']
             metrics[show] = show_metrics(registry_dsn(), request['conf']['database_run_id'], show)
+            child_run = request['trigger_run_id']
+            child_states = ti.get_task_states(dag_id='process_episodes', run_ids=[child_run],
+                                             task_ids=['download'])
+            metrics[show]['selection_complete'] = child_states.get(child_run, {}).get('download') == 'success'
             prior = samples.get(show)
-            rate = None
+            rate = prior.get('rate') if prior else None
+            description_rate = prior.get('description_rate') if prior else None
             if prior and now > prior['time'] and metrics[show]['generated'] > prior['generated']:
                 rate = (metrics[show]['generated'] - prior['generated']) / (now - prior['time'])
+            description_time = prior.get('description_time', now) if prior else now
+            description_generated = prior.get('description_generated', 0.0) if prior else 0.0
+            if prior and now > description_time and metrics[show]['descriptions_generated'] > description_generated:
+                description_rate = (metrics[show]['descriptions_generated'] - description_generated) / (now - description_time)
             # Keep the prior timestamp while an episode is still being encoded:
             # its vectors become visible together only when the episode commits.
-            next_samples[show] = (prior if prior and metrics[show]['generated'] == prior['generated']
-                else {'time': now, 'generated': float(metrics[show]['generated'])})
-            messages[show] = describe_metrics(show, metrics[show], rate)
+            next_samples[show] = dict(prior) if prior else {}
+            if not prior or metrics[show]['generated'] != prior['generated']:
+                next_samples[show].update(time=now, generated=float(metrics[show]['generated']))
+            if not prior or metrics[show]['descriptions_generated'] != description_generated:
+                next_samples[show].update(description_time=now,
+                    description_generated=float(metrics[show]['descriptions_generated']))
+            if rate is not None:
+                next_samples[show]['rate'] = rate
+            if description_rate is not None:
+                next_samples[show]['description_rate'] = description_rate
+            messages[show] = describe_metrics(show, metrics[show], rate, description_rate)
         all_states = ti.get_task_states(dag_id='radiofrance_pipeline', run_ids=[run_id],
             task_ids=['process_shows', 'catalogue'])
         states = cast(dict[str, str | None], all_states.get(run_id, {}))
-        messages['states'] = 'Processing states: ' + str(states)
+        messages['states'] = 'Processing states:\n' + '\n'.join(
+            f'  {task}: {state or "pending"}' for task, state in sorted(states.items()))
         for key, message in messages.items():
             if previous.get(key) != message:
                 print(message, flush=True)
@@ -237,8 +270,8 @@ including failed or skipped work. The monitor observes but does not hide failure
             print('Run complete. Final metrics (unreported stages remain unknown):', flush=True)
             for show, values in metrics.items():
                 print(describe_metrics(show, values), flush=True)
-            print('Run totals: ' + str(run_totals(metrics)), flush=True)
-            print('Final processing states: ' + str(states), flush=True)
+            print(describe_metrics('Run totals', run_totals(metrics)), flush=True)
+            print('Final ' + messages['states'].lower(), flush=True)
         return PokeReturnValue(is_done=done, xcom_value={'shows': metrics, 'totals': run_totals(metrics), 'states': states} if done else None)
 
     monitoring = UnboundedMonitorSensor(

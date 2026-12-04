@@ -15,6 +15,7 @@ from radiofrance.libs.database.insert_chunks import ChunkRecord, insert_chunk_se
 from radiofrance.libs.database.insert_episodes import insert_episode
 from radiofrance.libs.database.insert_transcripts import insert_transcript
 from radiofrance.libs.database.runs import create_or_get_run
+from radiofrance.libs.database.run_metrics import show_metrics
 from radiofrance.libs.radiofrance.shows import ShowSelection
 
 
@@ -86,6 +87,19 @@ class ChunkRunTests(unittest.TestCase):
         """Do not process a show that is not selected for the database run."""
         with self.assertRaisesRegex(ValueError, 'not selected'):
             chunk_episodes(self.runs[0], 'affaires-sensibles', self.dsn)
+
+    def test_progress_estimate_becomes_exact_after_chunking(self) -> None:
+        """Estimate per-transcript character totals, then report exact chunk counts."""
+        before = show_metrics(self.dsn, self.runs[0], self.shows[0])
+        self.assertEqual(before['transcripts_checked'], 2)
+        self.assertEqual(before['transcripts_generated'], 2)
+        self.assertEqual(before['chunks_estimate'], 4)
+        self.assertEqual(before['unchunked_transcripts'], 2)
+        chunk_episodes(self.runs[0], self.shows[0], self.dsn)
+        after = show_metrics(self.dsn, self.runs[0], self.shows[0])
+        self.assertEqual(after['chunks_estimate'], 2)
+        self.assertEqual(after['chunks_generated'], 2)
+        self.assertEqual(after['unchunked_transcripts'], 0)
 
 
 if __name__ == '__main__':

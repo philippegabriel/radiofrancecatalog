@@ -1,11 +1,21 @@
 WITH selected AS (
  SELECT e.episode_id, e.title, e.description, t.segment_count, cs.chunk_count,
-        r.id AS run_id, r.model_id, r.strategy_id, m.configuration AS model_configuration
+        r.id AS run_id, r.model_id, r.strategy_id, m.configuration AS model_configuration,
+        e.created_run_id AS episode_run_id, t.checked_run_id, cs.created_run_id AS chunk_run_id,
+        estimate.chunk_count AS estimated_chunks
  FROM runs r JOIN run_episodes re ON re.run_id=r.id
  JOIN episodes e ON e.episode_id=re.episode_id JOIN shows s ON s.id=e.show_id
  LEFT JOIN transcript t ON t.episode_id=e.episode_id
  LEFT JOIN chunk_set cs ON cs.episode_id=e.episode_id AND cs.strategy_id=r.strategy_id
  LEFT JOIN embedding_model m ON m.id=r.model_id
+ LEFT JOIN chunk_strategy strategy ON strategy.id=r.strategy_id
+ LEFT JOIN LATERAL (
+   SELECT GREATEST(1, ceil(sum(length(btrim(ts.text)) + 1)::numeric /
+          NULLIF((strategy.configuration->>'target_size')::integer, 0)))::bigint AS chunk_count
+   FROM transcript_segment ts
+   WHERE cs.episode_id IS NULL AND t.segment_count>0 AND ts.episode_id=e.episode_id
+     AND btrim(ts.text)<>''
+ ) estimate ON cs.episode_id IS NULL AND t.segment_count>0
  WHERE r.id=%s AND s.slug=%s
 ), totals AS (
  SELECT selected.*,
@@ -37,5 +47,12 @@ SELECT count(*)::bigint,
        COALESCE(sum(embedded_chunks) FILTER (WHERE embedding_run_id=run_id), 0)::bigint,
        count(description_episode_id)::bigint,
        count(*) FILTER (WHERE description_run_id=run_id)::bigint,
-       count(*) FILTER (WHERE description ~ '[^[:space:]]')::bigint
+       count(*) FILTER (WHERE description ~ '[^[:space:]]')::bigint,
+       COALESCE(bool_or(model_id IS NOT NULL), false),
+       count(*) FILTER (WHERE episode_run_id=run_id)::bigint,
+       count(*) FILTER (WHERE segment_count>0 OR checked_run_id IS NOT NULL)::bigint,
+       count(*) FILTER (WHERE checked_run_id=run_id)::bigint,
+       COALESCE(sum(chunk_count) FILTER (WHERE chunk_run_id=run_id), 0)::bigint,
+       COALESCE(sum(COALESCE(chunk_count, estimated_chunks)), 0)::bigint,
+       count(*) FILTER (WHERE segment_count>0 AND chunk_count IS NULL)::bigint
 FROM totals;

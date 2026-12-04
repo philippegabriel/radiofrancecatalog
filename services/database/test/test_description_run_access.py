@@ -108,6 +108,17 @@ class DescriptionRunTests(unittest.TestCase):
                 cursor.execute('SELECT count(*) FROM episode_embedding WHERE episode_id=%s', (self.episodes[1],))
                 self.assertEqual(cursor.fetchone()[0], 0)
 
+    def test_metrics_identify_unknown_model(self) -> None:
+        """Distinguish unknown compatibility from genuinely missing embeddings."""
+        with closing(psycopg2.connect(self.dsn)) as connection, connection, connection.cursor() as cursor:
+            cursor.execute('UPDATE runs SET model_id=NULL WHERE id=%s', (self.runs[1],))
+        metrics = show_metrics(self.dsn, self.runs[1], self.shows[0])
+        self.assertFalse(metrics['model_known'])
+        self.assertEqual(metrics['descriptions_eligible'], 3)
+        with closing(psycopg2.connect(self.dsn)) as connection:
+            register_run_model(connection, self.runs[1], transcript_identity())
+        self.assertTrue(show_metrics(self.dsn, self.runs[1], self.shows[0])['model_known'])
+
     def test_changed_source_updates_legacy_vector(self) -> None:
         """A changed description replaces the compatible legacy row in place."""
         with closing(psycopg2.connect(self.dsn)) as connection, connection, connection.cursor() as cursor:
