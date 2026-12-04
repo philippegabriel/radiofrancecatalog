@@ -18,7 +18,7 @@ from radiofrance.libs.database.runs import create_or_get_run
 from radiofrance.libs.radiofrance.shows import ShowSelection
 
 
-@unittest.skipUnless('RF_TEST_DATABASE_DSN' in os.environ, 'use bash services/database/test/test-loader')
+@unittest.skipUnless('RF_TEST_DATABASE_DSN' in os.environ, 'use bash services/database/test/test-pipeline')
 class ChunkRunTests(unittest.TestCase):
     def setUp(self) -> None:
         self.dsn = os.environ['RF_TEST_DATABASE_DSN']

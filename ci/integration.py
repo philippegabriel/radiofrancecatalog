@@ -59,6 +59,7 @@ def prepare() -> None:
         raise ValueError('Integration fixture must contain exactly ten episodes')
     for directory in ('runs', 'episodes', 'transcripts', CHUNK_DIRECTORY, EMBEDDING_DIRECTORY, 'catalogue'):
         (ROOT / 'data' / directory).mkdir(parents=True, exist_ok=True)
+    (ROOT / 'data' / 'catalogue').chmod(0o2775)
     secret = ROOT / '.OpenAPIKey'
     with secret.open('x') as stream:
         secret.chmod(0o600)

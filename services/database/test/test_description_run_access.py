@@ -35,7 +35,7 @@ class FakeEncoder:
         return [[1.0] + [0.0] * 255 for _ in formatted]
 
 
-@unittest.skipUnless('RF_TEST_DATABASE_DSN' in os.environ, 'use bash services/database/test/test-loader')
+@unittest.skipUnless('RF_TEST_DATABASE_DSN' in os.environ, 'use bash services/database/test/test-pipeline')
 class DescriptionRunTests(unittest.TestCase):
     def setUp(self) -> None:
         self.dsn = os.environ['RF_TEST_DATABASE_DSN']

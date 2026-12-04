@@ -18,8 +18,7 @@ rf-download = "download.job:main"
 rf-chunk = "chunking.job:main"
 rf-embed = "embedding.transcript_embedding:main"
 rf-embed-descriptions = "embedding.description_embedding:main"
-rf-load = "database_loader.job:main"
-rf-catalogue = "database_loader.catalogue:main"
+rf-catalogue = "catalogue.job:main"
 
 [dependency-groups]
 database = ["psycopg2-binary==2.9.13", "numpy==2.5.3"]
@@ -184,7 +183,7 @@ dev = ["pyright==1.1.414"]
 test = [{include-group = "airflow"}, {include-group = "download"}]
 
 [tool.setuptools]
-packages = ["radiofrance", "radiofrance.libs", "radiofrance.libs.database", "radiofrance.libs.radiofrance", "radiofrance.libs.artifacts", "radiofrance.sql", "download", "chunking", "embedding", "database_loader"]
+packages = ["radiofrance", "radiofrance.libs", "radiofrance.libs.database", "radiofrance.libs.radiofrance", "radiofrance.libs.artifacts", "radiofrance.sql", "download", "chunking", "embedding", "catalogue"]
 
 [tool.setuptools.package-dir]
 radiofrance = "src/radiofrance"
@@ -192,7 +191,7 @@ radiofrance = "src/radiofrance"
 download = "jobs/download"
 chunking = "jobs/chunking"
 embedding = "jobs/embedding"
-database_loader = "jobs/database-loader/database_loader"
+catalogue = "jobs/catalogue"
 
 [tool.setuptools.package-data]
 "radiofrance" = ["assets/*"]

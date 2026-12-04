@@ -7,7 +7,7 @@ The pgvector image runs the numbered SQL files in `services/database/init/` from
 There is no separate setup service or schema initialization command.
 `10-radiofrance.sql` creates the database, role and pgvector;
 `20-application-schema.sql` creates the application tables as the `radiofrance`
-role. The loader described below only imports data.
+role.
 
 ## Fresh start
 
@@ -98,57 +98,11 @@ still requires access to the Docker daemon.
 References: [pgvector images](https://github.com/pgvector/pgvector#docker),
 [PostgreSQL image initialization](https://hub.docker.com/_/postgres).
 
-## Legacy file-based loader
-
-The loader reads a completed embedding run and follows its `source_run` names to
-the chunk and download directories. Download metadata comes from `episodes.json`
-(version-2 download manifests), not CSV catalogues. It imports the new catalogue entries, transcripts, chunks
-and vectors in a single transaction. It does not run models or initialize tables.
-
-```bash
-sudo docker compose build database-loader
-sudo docker compose run --rm database-loader \
-  --embedding-manifest /data/runs/RUN/SHOW/embedding/manifest.json \
-  --chunk-root /data --download-root /data
-```
-
-Replace `RUN` with the selected UTC timestamp; see [storage](../../docs/storage.md).
-Compose supplies the application credentials. The service uses read-only artifact
-mounts and installs no model libraries. Run names must be unique across imports;
-repeat loading of the same completed run verifies it and creates no duplicates.
-For different data or configuration, generate a new run directory.
-
-| Tables | Purpose |
-| --- | --- |
-| `episode_identity`, `episodes` | Integer identities, external episode IDs and catalogue metadata |
-| `transcript`, `transcript_segment` | Transcript counts and ordered segments |
-| `chunk_strategy`, `chunk_set`, `semantic_chunk` | Configuration JSON, counts and chunk boundaries |
-| `embedding_model`, `embedding_set`, `chunk_embedding` | Model configuration and normalized 256D vectors |
-| `import_run` | Completed embedding, chunk and download run names and counts |
-
-Configurations are stored directly as unique JSON values with integer primary
-keys. Chunking configurations include an explicit name, version and parameters;
-embedding configurations include the pinned model revision, runtime and dimensions.
-No file digests or source-code fingerprints are calculated or stored.
-
-The proof-of-concept checks file presence, source run names, episode membership,
-chunk text/boundaries, counts, vector dimensions and normalization. Foreign keys
-protect the relationships. Existing transcript text is compared when reused;
-existing chunk/vector sets are reused by episode, configuration and count.
-Conflicting input or SQL errors roll back the import. This is not a continuous
-byte-for-byte audit of existing database records.
-
-Add `--verify-only` to the same command for read-only verification of a completed
-import. It checks configurations, episode membership and row counts without
-repairing or importing missing data.
-
 ## Airflow pipeline
 
 `radiofrance_pipeline` coordinates the database-backed download, transcript,
 chunking and embedding stages. Each stage commits its completed results directly;
-there is no loader DAG. The parent generates the HTML catalogue after all shows
-succeed. The older file-based loader CLI remains only for retained historical
-imports and the one-off backfill tools, not the normal pipeline.
+the parent generates the HTML catalogue after all shows succeed.
 
 ## Existing populated database
 
@@ -180,8 +134,8 @@ missing records and the Airflow container wiring. No model download is required.
 
 ### HTML catalogue export
 
-The full pipeline refreshes `data/catalogue/index.html` and per-show pages after
-verified database loading. It reads all committed catalogue metadata, including
+The Airflow catalogue task refreshes `data/catalogue/index.html` and per-show pages after
+the database-backed show stages succeed. It reads all committed catalogue metadata, including
 episodes without transcripts. There is no CSV input or model inference.
 
 See [storage and upgrade instructions](../../docs/storage.md) for setup and standalone

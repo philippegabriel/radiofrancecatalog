@@ -32,7 +32,7 @@ PostgreSQL 17 and pgvector are installed from PGDG in the test runner, following
 the [pgvector GitHub Actions guidance](https://github.com/pgvector/setup-pgvector#ubuntu).
 The existing database test harness starts a private cluster under `/tmp`, applies
 the real initialization scripts, checks restart persistence and roles, runs the
-loader/Airflow suites, then stops/removes only that cluster. It does not connect
+database/Airflow suites, then stops/removes only that cluster. It does not connect
 to an existing host database. `PG_BINDIR` selects the PostgreSQL 17 binaries.
 The setup checks and application tests therefore use the same database major
 version as Compose. No containers are started by this workflow.
@@ -114,7 +114,7 @@ from `services/database/sql`. The download stage reads the committed per-show cu
 uses the selected database run and commits episode results. See [dependency setup](../docs/dependencies.md).
 
 The job entry points are `python -m download.job`, `python -m chunking.job`,
-`python -m embedding.transcript_embedding` and `python -m database_loader.job`. The standalone
+`python -m embedding.transcript_embedding` and `python -m catalogue.job`. The standalone
 fetch commands are `python -m download.fetch_episodes` and
 `python -m download.fetch_transcripts`. Their arguments are unchanged.
 

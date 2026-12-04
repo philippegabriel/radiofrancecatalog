@@ -40,7 +40,7 @@ class PipelineTests(unittest.TestCase):
     def test_parent_resolves_and_queues_registry_selection(self) -> None:
         """Freeze public registry output and keep catalogue behind all mapped show successes."""
         self.assertEqual(parent.dag.task_ids, ['select_shows', 'process_shows', 'catalogue', 'monitor_run'])
-        self.assertEqual(parent.catalogue.upstream_task_ids, {'process_shows'})
+        self.assertEqual(parent.dag.get_task('catalogue').upstream_task_ids, {'process_shows'})
         self.assertEqual(parent.dag.params['shows'], [])
         self.assertFalse(parent.dag.params['all_enabled'])
         self.assertEqual(parent.dag.params.get_param('shows').schema['examples'], parent.SHOW_CHOICES)
@@ -119,4 +119,7 @@ class PipelineTests(unittest.TestCase):
             self.assertEqual(rendered.conf['database_run_id'], '42')
         self.assertEqual(pipeline.description_embedding.upstream_task_ids, {'transcript_embedding'})
         self.assertEqual(pipeline.description_embedding.trigger_dag_id, 'radiofrance_description_embedding')
-        self.assertEqual(parent.catalogue.command, ['--output-dir', '/data/catalogue', '--replace'])
+        with patch.object(parent, 'export_catalogue', return_value={'episode_count': 3, 'shows': {'test': 3}}) as export, \
+             patch.object(parent, 'registry_dsn', return_value='test-dsn'):
+            parent.catalogue.function()
+        export.assert_called_once_with(Path('/opt/radiofrance/catalogue'), dsn='test-dsn', replace=True)

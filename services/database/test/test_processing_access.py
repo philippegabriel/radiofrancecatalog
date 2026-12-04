@@ -10,7 +10,7 @@ from radiofrance.libs.database import find_episodes_needing_chunks, insert_chunk
 from radiofrance.libs.database.insert_chunks import ChunkRecord
 
 
-@unittest.skipUnless('RF_TEST_DATABASE_DSN' in os.environ, 'use bash services/database/test/test-loader')
+@unittest.skipUnless('RF_TEST_DATABASE_DSN' in os.environ, 'use bash services/database/test/test-pipeline')
 class ProcessingAccessTests(unittest.TestCase):
     def setUp(self) -> None:
         self.connection = psycopg2.connect(os.environ['RF_TEST_DATABASE_DSN'])

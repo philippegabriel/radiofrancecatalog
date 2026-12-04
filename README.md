@@ -4,7 +4,7 @@ The project is organised by execution role: `airflow/` contains orchestration,
 `jobs/` contains short-lived container definitions, and `services/` contains the
 database and MCP services. Each job's Python code lives alongside its Dockerfile;
 shared Python code remains in `src/radiofrance/`.
-The catalogue currently runs in the database-loader image.
+The catalogue runs as an Airflow task.
 
 * API: [Radio France's Open API](https://developers.radiofrance.fr/doc/en)
 ## Retrieve all metadata from:

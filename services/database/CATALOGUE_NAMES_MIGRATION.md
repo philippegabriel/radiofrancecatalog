@@ -19,7 +19,7 @@ Finish active runs, rebuild consumers, and stop readers/writers before applying:
 
 ```bash
 sudo docker build -f jobs/download/Dockerfile -t radiofrance-download:dev .
-sudo docker compose build airflow database-loader mcp
+sudo docker compose build airflow mcp
 sudo docker compose stop airflow mcp
 sudo docker compose exec -T postgres psql -U airflow -d radiofrance \
   -v ON_ERROR_STOP=1 < services/database/rename_catalogue_tables.sql

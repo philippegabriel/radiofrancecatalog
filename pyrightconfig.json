@@ -23,7 +23,6 @@
   "extraPaths": [
     "src",
     "jobs",
-    "jobs/database-loader",
     "airflow/dags",
     "services/mcp",
     "venv/mcp/lib/python3.14/site-packages"

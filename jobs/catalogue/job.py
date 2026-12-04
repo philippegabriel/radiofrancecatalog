@@ -77,7 +77,10 @@ def export_catalogue(output_dir: Path, dsn: str = '', replace: bool = False) -> 
     result: CatalogueResult = {'episode_count': len(episodes),
         'shows': {show: len(rows) for show, rows in grouped.items()}}
     output_dir.parent.mkdir(parents=True, exist_ok=True)
-    temporary = Path(tempfile.mkdtemp(prefix='.catalogue-', dir=output_dir.parent))
+    if replace:
+        output_dir.mkdir(parents=True, exist_ok=True)
+    staging_parent = output_dir if replace else output_dir.parent
+    temporary = Path(tempfile.mkdtemp(prefix='.catalogue-', dir=staging_parent))
     try:
         for asset in ('index.css', 'radiofrance-logo.png'):
             (temporary / asset).write_bytes(files('radiofrance').joinpath('assets', asset).read_bytes())

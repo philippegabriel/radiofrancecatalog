@@ -16,7 +16,7 @@ from radiofrance.libs.radiofrance.shows import ShowSelection
 from radiofrance.libs.radiofrance.types import EpisodeRow
 
 
-@unittest.skipUnless('RF_TEST_DATABASE_DSN' in os.environ, 'use bash services/database/test/test-loader')
+@unittest.skipUnless('RF_TEST_DATABASE_DSN' in os.environ, 'use bash services/database/test/test-pipeline')
 class EpisodeRunAccessTests(unittest.TestCase):
     def setUp(self) -> None:
         self.dsn = os.environ['RF_TEST_DATABASE_DSN']

@@ -49,7 +49,7 @@ fi
 [[ "$(psql -XAt -d radiofrance -c "SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND column_name LIKE '%sha256%'")" = 0 ]]
 [[ "$(psql -XAt -d radiofrance -c 'SELECT count(*) FROM shows')" = 6 ]]
 echo 'Passed: first-start SQL, restart persistence, application login, vector(256), restricted role and Airflow access denied.'
-if [[ "${RF_VALIDATE_LOADER:-0}" = 1 ]]; then
+if [[ "${RF_VALIDATE_PIPELINE:-0}" = 1 ]]; then
   cd "$database_dir/../.."
   (
     export PGUSER=radiofrance PGDATABASE=radiofrance PGPASSWORD="$RF_DATABASE_PASSWORD"

@@ -21,25 +21,6 @@ services:
       retries: 20
     restart: unless-stopped
 
-  database-loader:
-    image: radiofrance-database:dev
-    build:
-      context: .
-      dockerfile: jobs/database-loader/Dockerfile
-    profiles: [jobs]
-    depends_on:
-      postgres:
-        condition: service_healthy
-    environment:
-      PGHOST: postgres
-      PGPORT: "5432"
-      PGDATABASE: radiofrance
-      PGUSER: radiofrance
-      PGPASSWORD: ${RF_DATABASE_PASSWORD:-radiofrance-dev}
-    volumes:
-      - ./data:/data:ro
-    restart: "no"
-
   mcp:
     image: radiofrance-mcp:dev
     build:
@@ -112,6 +93,7 @@ services:
       RF_DATABASE_PASSWORD: ${RF_DATABASE_PASSWORD:-radiofrance-dev}
     group_add:
       - "${RF_DOCKER_GID:-0}"
+      - "${RF_GID:-1000}"
     ports:
       - "127.0.0.1:${AIRFLOW_PORT:-8082}:8080"
     volumes:
@@ -119,6 +101,7 @@ services:
       # Current containerized pipeline DAGs and their shared helpers.
       - ./airflow/dags:/opt/airflow/dags:ro
       - ./data:/opt/radiofrance/data:ro
+      - ./data/catalogue:/opt/radiofrance/catalogue:rw
       - /var/run/docker.sock:/var/run/docker.sock
     healthcheck:
       test:

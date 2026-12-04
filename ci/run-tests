@@ -4,6 +4,5 @@ set -euo pipefail
 project_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$project_root"
 uv run --locked --group test python -m unittest jobs.download.test.test_download_job jobs.chunking.test.test_chunk_job jobs.embedding.test.test_transcript_embedding_job jobs.embedding.test.test_description_embedding
-uv run --locked --group test python -m unittest discover -s jobs/database-loader/test -p 'test_*.py'
-bash services/database/test/test-loader
+bash services/database/test/test-pipeline
 bash services/mcp/test/run-tests

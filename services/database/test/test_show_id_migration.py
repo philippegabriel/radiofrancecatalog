@@ -6,18 +6,16 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
-import tempfile
 import unittest
 
 import psycopg2
 
-import services.database.test.test_database_job as job_fixtures
-from database_loader.job import load
+from services.database.test.sample_data import insert_sample_episode
 
 ROOT = Path(__file__).resolve().parents[3]
 
 
-@unittest.skipUnless('RF_TEST_DATABASE_DSN' in os.environ, 'use bash services/database/test/test-loader')
+@unittest.skipUnless('RF_TEST_DATABASE_DSN' in os.environ, 'use bash services/database/test/test-pipeline')
 class ShowIdMigrationTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
@@ -75,8 +73,7 @@ class ShowIdMigrationTests(unittest.TestCase):
                 cursor.execute('TRUNCATE import_run, episode_identity, chunk_strategy, embedding_model RESTART IDENTITY CASCADE')
                 cursor.execute('INSERT INTO shows(slug,url) VALUES (%s,%s) ON CONFLICT(slug) DO NOTHING',
                     ('mecaniques-du-journalisme', 'https://www.radiofrance.fr/franceculture/podcasts/mecaniques-du-journalisme'))
-        with tempfile.TemporaryDirectory() as directory:
-            load(job_fixtures.DatabaseJobTests().fixture(Path(directory)), self.dsn)
+        insert_sample_episode(self.dsn)
         with closing(psycopg2.connect(self.dsn)) as connection, connection.cursor() as cursor:
             cursor.execute('SELECT row_to_json(r) FROM episodes_external r')
             self.before = json.dumps(cursor.fetchall(), sort_keys=True)

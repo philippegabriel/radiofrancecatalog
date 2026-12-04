@@ -50,7 +50,7 @@ jobs:
           docker build -f jobs/download/Dockerfile -t radiofrance-download:dev .
           docker build -f jobs/chunking/Dockerfile -t radiofrance-chunk:dev .
           docker build -f jobs/embedding/Dockerfile -t radiofrance-embedding:dev .
-          docker compose build airflow database-loader
+          docker compose build airflow
       - name: Start PostgreSQL and Airflow
         run: docker compose up -d --wait --wait-timeout 600
       - name: Run full pipeline and verify database

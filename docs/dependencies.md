@@ -83,8 +83,7 @@ The entry points call the Python `main()` functions in the stage packages under
 | `rf-chunk` | `chunking.job` | none |
 | `rf-embed` | `embedding.transcript_embedding` | `embedding` |
 | `rf-embed-descriptions` | `embedding.description_embedding` | `embedding` |
-| `rf-load` | `database_loader.job` | `database` |
-| `rf-catalogue` | `database_loader.catalogue` | `database` |
+| `rf-catalogue` | `catalogue.job` | `database` |
 
 For example:
 

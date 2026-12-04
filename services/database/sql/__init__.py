@@ -1,1 +1,1 @@
-"""SQL resources used by the application loader."""
+"""SQL resources for application queries and backfill tools."""

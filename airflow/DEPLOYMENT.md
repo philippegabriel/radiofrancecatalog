@@ -48,6 +48,17 @@ through sudo for this step.
 
 ## 2. Start the two services
 
+Prepare the writable catalogue mount as your regular user. Its group must match
+`RF_GID` in `.env` (normally your primary group):
+
+```bash
+mkdir -p data/catalogue
+chgrp "$(id -g)" data/catalogue
+chmod g+rws data/catalogue
+```
+
+Then start the services:
+
 ```bash
 docker compose config --quiet
 docker compose up -d --build --wait --wait-timeout 300
@@ -149,14 +160,23 @@ in [download setup](../jobs/download/README.md), build the images:
 docker build -f jobs/download/Dockerfile -t radiofrance-download:dev .
 docker build -f jobs/chunking/Dockerfile -t radiofrance-chunk:dev .
 docker build -f jobs/embedding/Dockerfile -t radiofrance-embedding:dev .
-docker compose build airflow database-loader
+docker compose build airflow
+mkdir -p data/catalogue
+chgrp "$(id -g)" data/catalogue
+chmod g+rws data/catalogue
 docker compose up -d --wait --wait-timeout 300
 ```
+
+The catalogue directory must be owned by or assigned to the group recorded as
+`RF_GID` in `.env`. Airflow joins that group and writes only to the dedicated
+catalogue mount; the wider data mount remains read-only. If `RF_GID` differs
+from your current group, use that configured group in the `chgrp` command.
+The setgid bit keeps newly generated directories in the shared group.
 
 Prefix Docker commands with `sudo` if needed. The embedding image needs the
 pinned model in the Hugging Face cache configured by `RF_HF_HUB_CACHE`; see the
 [embedding guide](../jobs/embedding/README.md). Set the host path and UID/GID
-with `bash airflow/configure`. The catalogue needs `data/catalogue/` to exist.
+with `bash airflow/configure`. The catalogue task runs inside Airflow and needs its writable catalogue mount.
 
 Existing application databases must have the
 [processing-run migration](../services/database/PROCESSING_RUNS.md) applied.

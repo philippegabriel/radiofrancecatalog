@@ -4,16 +4,16 @@ from collections.abc import Mapping
 import os
 import math
 import time
+from pathlib import Path
 from typing import TypedDict, cast, NotRequired
 
 from airflow.sdk import DAG, Param, task, PokeReturnValue, get_current_context, Context, Variable
 from airflow.sdk.definitions.param import ParamsDict
 from airflow.providers.standard.operators.trigger_dagrun import TriggerDagRunOperator
-from airflow.providers.docker.operators.docker import DockerOperator
 from airflow.providers.standard.sensors.python import PythonSensor
-from docker.types import Mount
 from psycopg2.extensions import make_dsn
 
+from catalogue.job import export_catalogue
 from radiofrance.libs.radiofrance.date_range import date_range
 from radiofrance.libs.database.run_metrics import ShowMetrics, show_metrics
 from run_metrics import describe_metrics, run_totals
@@ -166,24 +166,19 @@ including failed or skipped work. The monitor observes but does not hide failure
             'The coordinator max_active_runs=1 serializes full show chains. Defer while waiting; '
             'any failure fails the parent, and catalogue runs only after all successes.',
     ).expand_kwargs(requests)
-    catalogue = DockerOperator(
-        task_id='catalogue', image='radiofrance-database:dev',
-        entrypoint=['python', '-m', 'database_loader.catalogue'],
-        command=['--output-dir', '/data/catalogue', '--replace'],
-        docker_url='unix://var/run/docker.sock', api_version='auto',
-        mounts=[Mount('/data', f'{os.environ.get("RF_PROJECT_ROOT") or "/not-configured"}/data', type='bind')],
-        environment={'PGHOST': os.environ.get('RF_DATABASE_HOST', 'postgres'),
-            'PGPORT': os.environ.get('RF_DATABASE_PORT', '5432'),
-            'PGDATABASE': 'radiofrance', 'PGUSER': 'radiofrance'},
-        private_environment={'PGPASSWORD': os.environ.get('RF_DATABASE_PASSWORD', '')},
-        user=f"{os.environ.get('RF_UID', '1000')}:{os.environ.get('RF_GID', '1000')}",
-        network_mode=os.environ.get('RF_DOCKER_NETWORK', 'radiofrance_default'),
-        mount_tmp_dir=False, auto_remove='force', do_xcom_push=False, mem_limit='1g',
-        doc_md='After all show stages succeed, read committed episode metadata in a read-only snapshot. '
-            'Refresh the shared static HTML catalogue and count manifest under data/catalogue, '
-            'using the host UID/GID. No database writes, model inference or web publication. '
-            'A failure leaves the committed database results intact; a fresh pipeline run can regenerate the site.',
-    )
+    @task
+    def catalogue() -> None:
+        """Export committed episodes from PostgreSQL to the mounted HTML catalogue.
+
+        Runs after all selected shows succeed. Uses the application database
+        credentials from Airflow's environment, writes the catalogue directory,
+        and replaces its manifest last. A failure leaves database results intact.
+        """
+        result = export_catalogue(Path('/opt/radiofrance/catalogue'), dsn=registry_dsn(), replace=True)
+        print(f"Catalogue generated: {result['episode_count']} episodes across {len(result['shows'])} shows", flush=True)
+
+    catalogue_task = catalogue()
+
     def monitor_run(requests: list[ShowRequest], run_id: str) -> PokeReturnValue:
         """Publish one live log for selected shows while child DAGs and catalogue run.
 
@@ -254,4 +249,4 @@ including failed or skipped work. The monitor observes but does not hide failure
             'Reschedule between checks without an elapsed-time deadline. Read committed database counts and task states; '
             'persist sample state in a temporary Airflow Variable until completion. Failures remain failures and cancellation stops monitoring.',
     )
-    _ = shows >> catalogue
+    _ = shows >> catalogue_task

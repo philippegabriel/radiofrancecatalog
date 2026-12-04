@@ -16,7 +16,7 @@ The combined migration changes these names and adds the integer relationship:
 file paths and manifests continue to use slugs. `show_external.show` exposes the
 slug through a join, retaining the view's existing columns, column order, relation
 identity and grants. Search, cutoff and HTML queries use the renamed view.
-The loader resolves each metadata slug to an existing registry ID when writing.
+The episode stage resolves each metadata slug to an existing registry ID when writing.
 
 Fresh databases initialize `show_set` in `services/database/init/15-shows.sql`, before
 `20-application-schema.sql` creates `shows`. Existing volumes require the combined
@@ -36,7 +36,7 @@ project root:
 
 ```bash
 sudo docker build -f jobs/download/Dockerfile -t radiofrance-download:dev .
-sudo docker compose build airflow database-loader mcp
+sudo docker compose build airflow mcp
 ```
 
 The chunk and embedding jobs do not query PostgreSQL, so this schema change does

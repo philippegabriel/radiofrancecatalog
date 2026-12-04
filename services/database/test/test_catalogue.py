@@ -9,10 +9,10 @@ import unittest
 
 import psycopg2
 
-from database_loader.catalogue import export_catalogue
+from catalogue.job import export_catalogue
 
 
-@unittest.skipUnless('RF_TEST_DATABASE_DSN' in os.environ, 'use bash services/database/test/test-loader')
+@unittest.skipUnless('RF_TEST_DATABASE_DSN' in os.environ, 'use bash services/database/test/test-pipeline')
 class CatalogueTests(unittest.TestCase):
     def setUp(self) -> None:
         """Reset only the disposable database; no production connection is used."""
