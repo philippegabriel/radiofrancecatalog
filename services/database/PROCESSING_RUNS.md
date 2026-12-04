@@ -34,12 +34,12 @@ other than the agreed baseline. Otherwise it replaces that column with the
 run reference. Reapplying the migration does not relabel newer records that
 have no provenance. A fresh volume applies the same SQL during initialization.
 
-The provenance columns remain nullable while the pipeline is being migrated.
-The parent now records processing runs and the migrated stages populate their run IDs. Until stages are migrated, newly created
-rows can therefore lack run IDs. The new tables alone do not provide restart
-semantics, create the run selection, or enforce complete sets; those changes
-belong to the subsequent pipeline work. In particular the existing loader does
-not yet replace an empty transcript if a later check finds a nonempty one.
+The provenance columns remain nullable for legacy records. The pipeline records
+the selected shows and episodes for each run, and each processing stage commits
+its completed results with the run ID. A successful later transcript check can
+replace an empty transcript; a nonempty transcript is treated as immutable.
+After a failure, start a new pipeline run. Existing compatible completed sets
+are reused; an interrupted episode is processed again.
 
 Run `bash services/database/test/test-processing-runs` to test fresh setup,
 legacy migration and reapplication against a disposable Docker database.

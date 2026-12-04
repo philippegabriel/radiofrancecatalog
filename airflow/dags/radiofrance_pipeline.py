@@ -3,10 +3,10 @@
 from collections.abc import Mapping
 import os
 import math
-from pathlib import Path
+import time
 from typing import TypedDict, cast, NotRequired
 
-from airflow.sdk import DAG, Param, task, PokeReturnValue, get_current_context, Context
+from airflow.sdk import DAG, Param, task, PokeReturnValue, get_current_context, Context, Variable
 from airflow.sdk.definitions.param import ParamsDict
 from airflow.providers.standard.operators.trigger_dagrun import TriggerDagRunOperator
 from airflow.providers.docker.operators.docker import DockerOperator
@@ -17,7 +17,7 @@ from psycopg2.extensions import make_dsn
 from radiofrance.libs.date_range import date_range
 from radiofrance.libs.run_metrics import ShowMetrics, show_metrics, describe_metrics, run_totals
 
-from radiofrance.libs.programmes import ProgrammeSelection, read_show_choices
+from radiofrance.libs.programmes import ProgrammeSelection, read_show_choices, registry_dsn
 from radiofrance.libs.database.runs import create_or_get_run
 
 
@@ -72,9 +72,7 @@ the multi-select suggestions during parsing; failures leave the DAG available.
 Suggestions are refreshed on the next parse and runtime selection is revalidated.
 
 ## Flow and configuration
-The download, transcript, chunk and embedding stages now commit to PostgreSQL.
-The old final loader still requires removal, so the complete pipeline is in
-transition and cannot currently run end to end.
+The download, transcript, chunk and embedding stages commit to PostgreSQL.
 select_shows queues one process_episodes run per selected show.
 That coordinator has max_active_runs=1, so only one show's processing chain can
 be active at once. Enable it, the six stage DAGs and this parent. Apply
@@ -98,10 +96,10 @@ Automatic retries and child resets are disabled. See docs/storage.md.
 
 ## Unified live progress
 Open monitor_run > Logs in this parent run for all selected shows. It polls
-published manifests and atomic embedding progress every ten seconds, rescheduling
-between polls so it does not hold a worker slot. Missing stage counts are unknown,
-not zero. The first encoding-rate estimate appears after ten new vectors, then
-every hundred; model loading and cached vectors are excluded from encoding rate.
+committed database counts every ten seconds, rescheduling
+between polls so it does not hold a worker slot. Counts include reused results as well as newly generated embeddings. Observed
+embedding commit throughput is measured between monitor samples; it includes
+processing and database time, and only changes when an episode is committed.
 The completion XCom contains per-show metrics and terminal processing states,
 including failed or skipped work. The monitor observes but does not hide failures.
 
@@ -179,26 +177,34 @@ including failed or skipped work. The monitor observes but does not hide failure
         user=f"{os.environ.get('RF_UID', '1000')}:{os.environ.get('RF_GID', '1000')}",
         network_mode=os.environ.get('RF_DOCKER_NETWORK', 'radiofrance_default'),
         mount_tmp_dir=False, auto_remove='force', do_xcom_push=False, mem_limit='1g',
-        doc_md='After verified database loading, read all committed episode metadata in a read-only snapshot. '
+        doc_md='After all show stages succeed, read committed episode metadata in a read-only snapshot. '
             'Refresh the shared static HTML catalogue and count manifest under data/catalogue, '
             'using the host UID/GID. No database writes, model inference or web publication. '
-            'A failure leaves the successful database import intact; a fresh pipeline run can regenerate the site.',
+            'A failure leaves the committed database results intact; a fresh pipeline run can regenerate the site.',
     )
     def monitor_run(requests: list[ShowRequest], run_id: str) -> PokeReturnValue:
         """Publish one live log for selected shows while child DAGs and catalogue run.
 
-        Read run-scoped manifests/sidecars from the read-only data mount and task
-        states through Airflow's SDK. Persist the last printed messages in XCom
-        between reschedules, logging the selected shows first and then only changes. Return final per-show metrics
+        Read committed counts from the application database and task states through
+        Airflow's SDK. Compute observed commit throughput from successive samples. Persist the last printed messages and sampling state in a temporary Airflow
+        Variable across reschedules, logging the selected shows first and then only changes.
+        Delete the Variable after terminal completion. A cancelled run may leave one behind. Return final per-show metrics
         and terminal states in XCom; failed stages remain failures in the parent.
         Monitoring has no elapsed-time deadline; cancellation still stops it.
-        No application DB access, model loading or artifact writes occur here.
+        No model loading or artifact writes occur here.
         """
         ti = get_current_context().get('ti')
         if ti is None:
             raise RuntimeError('Airflow task context is required')
-        previous = cast(dict[str, str], ti.xcom_pull(task_ids='monitor_run', key='last_messages') or {})
+        if not requests:
+            raise ValueError('Monitor requires a selected show and database run')
+        variable_key = f"radiofrance_monitor_{requests[0]['conf']['database_run_id']}"
+        saved = cast(dict[str, object], Variable.get(variable_key, default={}, deserialize_json=True))
+        previous = cast(dict[str, str], saved.get('messages', {}))
         metrics: dict[str, ShowMetrics] = {}
+        samples = cast(dict[str, dict[str, float]], saved.get('samples', {}))
+        now = time.time()
+        next_samples: dict[str, dict[str, float]] = {}
         messages: dict[str, str] = {'selection': f'Selected shows ({len(requests)}): '
             + ', '.join(request['conf']['show'] for request in requests)}
         if requests:
@@ -208,8 +214,16 @@ including failed or skipped work. The monitor observes but does not hide failure
                 if conf.get('from_date') or conf.get('to_date') else 'Date selection: incremental database cutoff')
         for request in requests:
             show = request['conf']['show']
-            metrics[show] = show_metrics(Path('/opt/radiofrance/data'), request['trigger_run_id'], show)
-            messages[show] = describe_metrics(show, metrics[show])
+            metrics[show] = show_metrics(registry_dsn(), request['conf']['database_run_id'], show)
+            prior = samples.get(show)
+            rate = None
+            if prior and now > prior['time'] and metrics[show]['generated'] > prior['generated']:
+                rate = (metrics[show]['generated'] - prior['generated']) / (now - prior['time'])
+            # Keep the prior timestamp while an episode is still being encoded:
+            # its vectors become visible together only when the episode commits.
+            next_samples[show] = (prior if prior and metrics[show]['generated'] == prior['generated']
+                else {'time': now, 'generated': float(metrics[show]['generated'])})
+            messages[show] = describe_metrics(show, metrics[show], rate)
         all_states = ti.get_task_states(dag_id='radiofrance_pipeline', run_ids=[run_id],
             task_ids=['process_shows', 'catalogue'])
         states = cast(dict[str, str | None], all_states.get(run_id, {}))
@@ -217,11 +231,12 @@ including failed or skipped work. The monitor observes but does not hide failure
         for key, message in messages.items():
             if previous.get(key) != message:
                 print(message, flush=True)
-        ti.xcom_push(key='last_messages', value=messages)
+        Variable.set(variable_key, {'messages': messages, 'samples': next_samples}, serialize_json=True)
         terminal = {'success', 'failed', 'upstream_failed', 'skipped', 'removed'}
         expected = ['catalogue', *(f'process_shows_{index}' for index in range(len(requests)))]
         done = all(states.get(key) in terminal for key in expected)
         if done:
+            Variable.delete(variable_key)
             print('Run complete. Final metrics (unreported stages remain unknown):', flush=True)
             for show, values in metrics.items():
                 print(describe_metrics(show, values), flush=True)
@@ -234,7 +249,7 @@ including failed or skipped work. The monitor observes but does not hide failure
         op_kwargs={'requests': requests, 'run_id': '{{ run_id }}'},
         poke_interval=10, mode='reschedule',
         doc_md='Publish unified per-show metrics every ten seconds until processing and catalogue tasks finish. '
-            'Reschedule between checks without an elapsed-time deadline. Read only artifacts and task states; '
-            'persist log deduplication in XCom. Failures remain failures and cancellation stops monitoring.',
+            'Reschedule between checks without an elapsed-time deadline. Read committed database counts and task states; '
+            'persist sample state in a temporary Airflow Variable until completion. Failures remain failures and cancellation stops monitoring.',
     )
     _ = shows >> catalogue

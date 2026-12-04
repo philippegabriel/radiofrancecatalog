@@ -88,30 +88,18 @@ in `fixtures/le-cours-de-l-histoire.json`. Metadata and transcripts are fetched
 live, with transcript segment counts checked before publication.
 A missing episode or changed transcript fails the run without substitution.
 
-It builds all five images from the selected checkout, downloads the pinned model
-with the Hugging Face CLI, starts Compose, unpauses the five pipeline DAGs and
-triggers `radiofrance_pipeline` through Airflow's API. Airflow owns the sequencing
-and runs the existing download → chunk → embedding → database stages. GitHub
-Actions provisions the environment and observes the parent DAG; it does not
-reimplement the stage orchestration. Inference uses the existing CPU FP32
-SentenceTransformers container and normalized 256-dimensional vectors.
+It builds the pipeline images, downloads the pinned model, starts Compose and
+unpauses the parent and child DAGs. Airflow runs the five database-backed stages
+and generates the catalogue. The driver triggers a second run with the same
+selection to check that committed results are reused.
 
-After Airflow succeeds, `verify-integration.sql` checks exact episode membership,
-transcript segment counts, nonempty embeddings per episode, vector
-dimensions/normalization and import counts. A successful DAG alone is insufficient.
-The controller refreshes its API token for longer runs. It waits up to 90 minutes
-for the pipeline; the job has a 150-minute total limit for image builds and model
-downloads as well. Each run downloads the model afresh, so expect a slow cold start.
+`verify-integration.sql` checks both run selections, episode and transcript
+counts, chunks, normalized 256-dimensional vectors, description snapshots and
+that the second run created no replacement artefacts. Diagnostics and the
+catalogue are uploaded; credentials and model weights are excluded.
 
-Diagnostics (parent status, task logs, Compose logs and database assertions) are
-uploaded for seven days on success or failure. Credentials, raw artifacts and
-model weights are excluded from the upload. Cleanup removes runner containers,
-volumes and temporary credential files. Each retry starts with a new database.
-
-Local checks exercise fixed-selection success/failure and the real SQL verifier
-against ten synthetic transcripts with deterministic vectors, including rejection
-of a missing embedding. They do not establish hosted model throughput or prove
-the full Docker run; observe the first GitHub run for that.
+Local database tests exercise the same SQL checks on ten synthetic transcripts
+with deterministic vectors. They do not replace a live GitHub integration run.
 
 ## Shared Python package
 
@@ -123,7 +111,7 @@ From the repository root, `uv sync --locked --group test` installs it in editabl
 mode for development. Stage dependencies are groups in `pyproject.toml`; `uv.lock`
 pins their resolutions. Containers install a regular copy with SQL resources
 from `services/database/sql`. The download stage reads the committed per-show cutoff and
-writes shared metadata plus a run manifest. See [dependency setup](../docs/dependencies.md).
+uses the selected database run and commits episode results. See [dependency setup](../docs/dependencies.md).
 
 The job entry points are `python -m download.job`, `python -m chunking.job`,
 `python -m embedding.transcript_embedding` and `python -m database_loader.job`. The standalone

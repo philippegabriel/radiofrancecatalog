@@ -17,6 +17,7 @@ from radiofrance.libs.database.insert_transcript_embeddings import register_run_
 from radiofrance.libs.database.insert_episodes import insert_episode
 from radiofrance.libs.database.runs import create_or_get_run
 from radiofrance.libs.programmes import ProgrammeSelection
+from radiofrance.libs.run_metrics import show_metrics
 
 
 class FakeEncoder:
@@ -83,6 +84,11 @@ class DescriptionRunTests(unittest.TestCase):
         self.assertEqual(embed_descriptions(self.runs[1], self.shows[0], Path('/unused'), self.dsn,
                                             encoder=retry, threads=8, batch_size=2), 1)
         self.assertEqual(retry.documents, ['title: title | text: description three'])
+        metrics = show_metrics(self.dsn, self.runs[1], self.shows[0])
+        self.assertEqual(metrics['episodes'], 4)
+        self.assertEqual(metrics['description_embeddings'], 3)
+        self.assertEqual(metrics['descriptions_generated'], 1)
+        self.assertEqual(metrics['descriptions_eligible'], 3)
         with closing(psycopg2.connect(self.dsn)) as connection, connection.cursor() as cursor:
             cursor.execute('SELECT episode_id,model_id,created_run_id FROM episode_embedding WHERE episode_id=ANY(%s) ORDER BY episode_id', (self.episodes,))
             rows = cursor.fetchall()

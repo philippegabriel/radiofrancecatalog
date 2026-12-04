@@ -7,20 +7,18 @@ UI access, fixed `.env` login credentials, persistence and troubleshooting.
 | DAG | Purpose |
 | --- | --- |
 | `radiofrance_smoke` | Check scheduling and persistent output |
-| `radiofrance_download` | Download catalogue updates and transcripts |
-| `radiofrance_chunk` | Chunk a selected completed download run |
-| `radiofrance_transcript_embedding` | Generate normalized 256D EmbeddingGemma 2 vectors |
-| `radiofrance_database` | Load a selected embedding run and verify committed records |
-| `radiofrance_pipeline` | Coordinate all four stages from download through verified database loading |
+| `radiofrance_download` | Download episode metadata into PostgreSQL |
+| `radiofrance_transcript` | Acquire and commit transcript checks |
+| `radiofrance_chunk` | Commit complete chunk sets |
+| `radiofrance_transcript_embedding` | Commit transcript embedding sets |
+| `radiofrance_description_embedding` | Commit description vectors |
+| `process_episodes` | Coordinate the stages for one show |
+| `radiofrance_pipeline` | Select shows, run the stages and refresh the HTML catalogue |
 
-Trigger `radiofrance_pipeline` for a complete run with automatic handoffs. Stage
-DAGs also remain manually runnable by selecting the completed upstream run explicitly.
-Download, chunking and embedding jobs publish simple manifests and immutable
-output directories.
-
-The [database loader DAG](../services/database/README.md#airflow-loading--increment-3) runs
-the processing container and independently verifies the committed import. The
-pipeline DAG passes exact upstream run references between these stages.
+Trigger `radiofrance_pipeline` for a complete run. The stages share a database
+run ID and use PostgreSQL as their handover. A new pipeline run resumes missing
+work; automatic retries are disabled. See the parent `monitor_run` task log for
+committed counts and observed throughput.
 
 ## Layout
 

@@ -29,8 +29,7 @@ Compose. Enable this DAG and its parent. The model cache is mounted read-only.
 ## Recovery
 Each vector is committed independently after verifying the episode text has not
 changed. A failed task leaves earlier vectors committed; start a new pipeline run
-to continue. Automatic retries are disabled. The final loader still needs removal,
-so the complete pipeline remains in transition.
+to continue. Automatic retries are disabled.
 """,
     schedule=None, catchup=False, max_active_runs=1, default_args={'retries': 0},
     tags=['radiofrance', 'embedding'],

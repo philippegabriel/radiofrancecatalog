@@ -30,8 +30,7 @@ download image and recreate Airflow after changing this DAG or its packages.
 ## Recovery
 No Airflow retries are configured. If acquisition fails, start a new pipeline run.
 Committed episode metadata remains available and the watermark can be safely
-resumed. Subsequent stages are being migrated to the database and cannot yet
-consume this stage's output; the full pipeline is temporarily in transition.
+resumed. Subsequent stages use the same database run selection.
 """,
     schedule=None, catchup=False, max_active_runs=1,
     default_args={'retries': 0}, tags=['radiofrance', 'download'],

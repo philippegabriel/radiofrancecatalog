@@ -23,7 +23,7 @@ from radiofrance.libs.storage import CHUNK_DIRECTORY, EMBEDDING_DIRECTORY
 FIXTURE = ROOT / 'ci/fixtures/le-cours-de-l-histoire.json'
 SHOW = 'le-cours-de-l-histoire'
 DAGS = ('radiofrance_download', 'radiofrance_transcript', 'radiofrance_chunk', 'radiofrance_transcript_embedding', 'radiofrance_description_embedding',
-        'radiofrance_database', 'process_episodes', 'radiofrance_pipeline')
+        'process_episodes', 'radiofrance_pipeline')
 
 
 
@@ -124,27 +124,30 @@ def run_pipeline(run_id: str, evidence: Path) -> None:
                 if time.monotonic() >= discovery_deadline:
                     raise
                 time.sleep(5)
-    client.request('POST', '/api/v2/dags/radiofrance_pipeline/dagRuns',
-        {'dag_run_id': run_id, 'logical_date': None, 'conf': {'shows': [SHOW], 'all_enabled': False, 'new_show_url': []}})
-    path = '/api/v2/dags/radiofrance_pipeline/dagRuns/' + quote(run_id, safe='')
-    previous = ''
-    while True:
-        result = client.request('GET', path)
-        state = str(result['state'])
-        (evidence / 'pipeline-status.json').write_text(json.dumps(result, indent=2) + '\n')
-        if state != previous:
-            print(f'Pipeline state: {state}', flush=True)
-            previous = state
-        if state == 'failed':
-            raise RuntimeError('Airflow pipeline failed; inspect the uploaded task logs')
-        if state == 'success':
-            break
-        time.sleep(15)
+    restart_id = run_id + '__restart'
+    for current_id in (run_id, restart_id):
+        client.request('POST', '/api/v2/dags/radiofrance_pipeline/dagRuns',
+            {'dag_run_id': current_id, 'logical_date': None, 'conf': {'shows': [SHOW], 'all_enabled': False, 'new_show_url': []}})
+        path = '/api/v2/dags/radiofrance_pipeline/dagRuns/' + quote(current_id, safe='')
+        previous = ''
+        while True:
+            result = client.request('GET', path)
+            state = str(result['state'])
+            (evidence / ('restart-status.json' if current_id == restart_id else 'pipeline-status.json')).write_text(json.dumps(result, indent=2) + '\n')
+            if state != previous:
+                print(f'Pipeline {current_id}: {state}', flush=True)
+                previous = state
+            if state == 'failed':
+                raise RuntimeError('Airflow pipeline failed; inspect the uploaded task logs')
+            if state == 'success':
+                break
+            time.sleep(15)
     selection = read_selection(FIXTURE, SHOW)
     sql = (ROOT / 'ci/verify-integration.sql').read_text()
     checked = subprocess.run(['docker', 'compose', 'exec', '-T', '-e', 'PGPASSWORD=radiofrance-dev',
         'postgres', 'psql', '-h', '127.0.0.1', '-U', 'radiofrance', '-d', 'radiofrance',
-        '-v', 'ON_ERROR_STOP=1', '-v', 'fixture=' + json.dumps(selection)],
+        '-v', 'ON_ERROR_STOP=1', '-v', 'fixture=' + json.dumps(selection),
+        '-v', 'first_run=' + run_id, '-v', 'restart_run=' + restart_id],
         input=sql, text=True, capture_output=True, check=False)
     (evidence / 'database-verification.log').write_text(checked.stdout + checked.stderr)
     if checked.returncode:

@@ -5,7 +5,6 @@ import re
 from typing import Literal, TypedDict
 
 from radiofrance.libs.date_range import date_range
-from radiofrance.libs.runs import run_folder
 from radiofrance.libs.programmes import show_url as validate_show_url, read_show_choices, resolve_programmes, registry_dsn
 
 from airflow.sdk import DAG, Param, task
@@ -13,48 +12,30 @@ from airflow.sdk.definitions.param import ParamsDict
 from airflow.providers.standard.operators.trigger_dagrun import TriggerDagRunOperator
 
 
-type Stage = Literal['download', 'transcript', 'chunk', 'transcript_embedding', 'description_embedding', 'database']
-
-
-class StageRun(TypedDict):
-    run_id: str
-    folder: str
+type Stage = Literal['download', 'transcript', 'chunk', 'transcript_embedding', 'description_embedding']
 
 
 class PipelineRuns(TypedDict):
-    description_embedding: StageRun
-    download: StageRun
-    transcript: StageRun
-    chunk: StageRun
-    transcript_embedding: StageRun
-    database: StageRun
-    show_url: str
+    download: str
+    transcript: str
+    chunk: str
+    transcript_embedding: str
+    description_embedding: str
 
 
-class StageConf(TypedDict, total=False):
-    from_date: str
-    to_date: str
-    download_run: str
-    chunk_run: str
-    embedding_run: str
-    description_run: str
+class StageConf(TypedDict):
     show: str
-    show_url: str
-    output_folder: str
-    database_run_id: str
 
 
-def run_reference(parent_run_id: str, stage: Stage, show: str) -> StageRun:
-    """Name a stage run and its artifact folder using the stage jobs' run-ID convention."""
-    child_run_id = f'pipeline__{parent_run_id}__{stage}'
-    folder = run_folder(parent_run_id)
-    return {'run_id': child_run_id, 'folder': f"{folder}/{show}/{stage.replace('_', '-')}"}
+def run_reference(parent_run_id: str, stage: Stage) -> str:
+    """Create a distinct Airflow child run ID for one processing stage."""
+    return f'pipeline__{parent_run_id}__{stage}'
 
 
 def stage_operator(stage: Stage, configuration: StageConf | None = None) -> TriggerDagRunOperator:
     """Trigger an existing stage and defer until success; propagate child failure to the pipeline.
 
-    Input is a stage name, the database run ID and small upstream directory references. The operator
+    Input is a stage name, the database run ID and selected show. The operator
     creates an Airflow DAG run, without copying files or creating asset events.
     Waiting uses the triggerer rather than occupying a processing worker slot.
     """
@@ -62,11 +43,11 @@ def stage_operator(stage: Stage, configuration: StageConf | None = None) -> Trig
     stage_conf['database_run_id'] = "{{ params.get('database_run_id') or '' }}"
     return TriggerDagRunOperator(
         task_id=stage, trigger_dag_id=f'radiofrance_{stage}',
-        trigger_run_id=f"{{{{ ti.xcom_pull(task_ids='prepare_pipeline')['{stage}']['run_id'] }}}}",
+        trigger_run_id=f"{{{{ ti.xcom_pull(task_ids='prepare_pipeline')['{stage}'] }}}}",
         conf=stage_conf, wait_for_completion=True, deferrable=True,
         fail_when_dag_is_paused=True, reset_dag_run=False, skip_when_already_exists=False,
         allowed_states=['success'], failed_states=['failed'], poke_interval=15,
-        doc_md=f'Trigger radiofrance_{stage} with this pipeline run’s explicit child identity and upstream directory. Wait without holding a worker slot. Continue only after child success; fail if the stage fails or is paused. Existing child runs are never reset automatically.',
+        doc_md=f'Trigger radiofrance_{stage} with this pipeline run’s explicit child identity, database run ID and show. Wait without holding a worker slot. Continue only after child success; fail if the stage fails or is paused. Existing child runs are never reset automatically.',
     )
 
 
@@ -75,44 +56,26 @@ SHOW_CHOICES = read_show_choices()
 
 with DAG(
     dag_id='process_episodes',
-    description='Internal coordinator: process one explicitly selected show through verified database loading.',
+    description='Internal coordinator: process one selected show through all database-backed stages.',
     doc_md="""
 ## Purpose and flow
-Internal single-show coordinator used by radiofrance_pipeline. The download DAG now
-commits episode metadata and run membership directly to PostgreSQL; the transcript
-DAG commits each successful transcript check, and chunking commits each complete
-chunk set. The remaining
-child DAGs still require their migration and the full pipeline is not yet runnable.
-The coordinator invokes download, transcript, chunk, transcript embedding and
-description embedding child DAGs. The old database loader is still present and
-requires removal; until then the full pipeline is in transition. Exactly
-one coordinator run may be active, so selected shows process sequentially even
-though the parent queues all requests. A failed show does not reset committed
-work; other queued shows can still run, and the parent reports any failure.
+Process one show through episode download, transcript acquisition, chunking,
+transcript embedding and description embedding. Each stage commits completed
+work directly to PostgreSQL. The parent queues shows serially and refreshes the
+HTML catalogue after all selected shows succeed.
 
 ## Configuration and recovery
-The parent supplies show and show_url from the show registry, plus optional
-from_date/to_date inclusive Paris broadcast dates, and the application database run ID.
-The run ID is forwarded to stage DAGs for their future database-backed processing;
-all migrated stages use the database run selection.
-Validate the range before triggering any stages; episode and transcript stages
-use the database run selection. This DAG and
-all six stages must be enabled. Both embedding stages use an offline, read-only
-model cache without database credentials. They run sequentially to keep memory
-usage bounded. The downloaded selection controls show/date bounds for both. A bounded read-only registry query populates the
-show suggestions during parsing. Suggestions do not restrict newly registered
-shows passed by the parent before the next DAG refresh.
-For standalone recovery select a registered show; show_url can be left blank
-to resolve its registered URL at task execution time.
-Processing stages and this coordinator have no elapsed-time deadline.
-Host paths, credentials and model cache come from Compose. Parent and child
-triggerers must be running. Automatic retries and child resets are disabled.
+Trigger `radiofrance_pipeline` with show selection and optional date bounds.
+The parent supplies the database run ID and show to all stages. Enable all five
+child DAGs, configure the application database and read-only model cache, and
+build the job images. Automatic retries are disabled. After failure, start a
+new parent run: committed episodes and complete artefacts are reused.
 
 ## Outputs
-Episode metadata, transcripts and complete chunk sets are committed to the application
-database. The final database loader still expects file manifests and must be removed
-before the complete pipeline can run. This DAG does not export HTML; the parent
-does so once after all selected shows succeed. See docs/storage.md.
+Episode metadata, transcripts, chunks and both embedding kinds are committed
+to the application database. The parent generates the HTML catalogue once all
+shows have succeeded.
+
 """,
     schedule=None, catchup=False, max_active_runs=1, default_args={'retries': 0},
     params=ParamsDict({
@@ -125,11 +88,11 @@ does so once after all selected shows succeed. See docs/storage.md.
 ) as dag:
     @task(multiple_outputs=False)
     def prepare_pipeline(run_id: str, params: Mapping[str, str | None]) -> PipelineRuns:
-        """Return stage identities and folder references for this parent run.
+        """Return child Airflow run identities for this parent run.
 
         Inputs are Airflow's run_id, show and optional Paris date bounds. Output is a small typed XCom mapping consumed by
         the trigger tasks. Read/write no files, secrets, database data or models.
-        Different parent runs receive distinct artifact directories.
+        Different parent runs receive distinct child identities.
         """
         date_range(params.get('from_date'), params.get('to_date'))
         show = params.get('show') or ''
@@ -140,19 +103,15 @@ does so once after all selected shows succeed. See docs/storage.md.
             url = resolve_programmes({'shows': [show], 'all_enabled': False, 'new_show_url': []}, registry_dsn())[0]['url']
         if validate_show_url(url)['slug'] != show:
             raise ValueError('Programme URL does not match show')
-        return {'description_embedding': run_reference(run_id, 'description_embedding', show),
-            'show_url': url, 'download': run_reference(run_id, 'download', show),
-            'transcript': run_reference(run_id, 'transcript', show), 'chunk': run_reference(run_id, 'chunk', show),
-            'transcript_embedding': run_reference(run_id, 'transcript_embedding', show), 'database': run_reference(run_id, 'database', show)}
+        return {'description_embedding': run_reference(run_id, 'description_embedding'),
+            'download': run_reference(run_id, 'download'), 'transcript': run_reference(run_id, 'transcript'),
+            'chunk': run_reference(run_id, 'chunk'), 'transcript_embedding': run_reference(run_id, 'transcript_embedding')}
+
 
     references = prepare_pipeline()  # pyright: ignore[reportCallIssue]
-    download = stage_operator('download', {'from_date': "{{ params.get('from_date') or '' }}",
-        'to_date': "{{ params.get('to_date') or '' }}", 'show': '{{ params.show }}', 'show_url': "{{ ti.xcom_pull(task_ids='prepare_pipeline')['show_url'] }}",
-        'output_folder': "{{ ti.xcom_pull(task_ids='prepare_pipeline')['download']['folder'] }}"})
+    download = stage_operator('download', {'show': '{{ params.show }}'})
     transcript = stage_operator('transcript', {'show': '{{ params.show }}'})
     chunk = stage_operator('chunk', {'show': '{{ params.show }}'})
     transcript_embedding = stage_operator('transcript_embedding', {'show': '{{ params.show }}'})
     description_embedding = stage_operator('description_embedding', {'show': '{{ params.show }}'})
-    database = stage_operator('database', {'description_run': "{{ ti.xcom_pull(task_ids='prepare_pipeline')['description_embedding']['folder'] }}",
-        'embedding_run': "{{ ti.xcom_pull(task_ids='prepare_pipeline')['transcript_embedding']['folder'] }}"})
-    _ = references >> download >> transcript >> chunk >> transcript_embedding >> description_embedding >> database
+    _ = references >> download >> transcript >> chunk >> transcript_embedding >> description_embedding

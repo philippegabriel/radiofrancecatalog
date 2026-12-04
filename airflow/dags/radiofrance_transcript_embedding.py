@@ -29,8 +29,7 @@ this DAG and its parent must be enabled. The model cache is mounted read-only.
 ## Recovery
 No automatic retries are configured. Each complete episode is committed in one
 transaction. If a task fails, start a new pipeline run: completed sets are skipped
-and an interrupted episode is regenerated. The old final loader still requires
-removal, so the full pipeline is temporarily in transition.
+and an interrupted episode is regenerated.
 """,
     schedule=None, catchup=False, max_active_runs=1, default_args={'retries': 0},
     tags=['radiofrance', 'embedding'],

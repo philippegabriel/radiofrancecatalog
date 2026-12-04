@@ -98,7 +98,7 @@ still requires access to the Docker daemon.
 References: [pgvector images](https://github.com/pgvector/pgvector#docker),
 [PostgreSQL image initialization](https://hub.docker.com/_/postgres).
 
-## Schema and loader — increment 2
+## Legacy file-based loader
 
 The loader reads a completed embedding run and follows its `source_run` names to
 the chunk and download directories. Download metadata comes from `episodes.json`
@@ -142,23 +142,13 @@ Add `--verify-only` to the same command for read-only verification of a complete
 import. It checks configurations, episode membership and row counts without
 repairing or importing missing data.
 
-## Airflow loading — increment 3
+## Airflow pipeline
 
-Enable `radiofrance_database` and select the embedding run's directory basename
-in its `embedding_run` parameter. The flow is:
-
-```text
-prepare_load → load_database → verify_database
-```
-
-Preflight validates the selected chain and passes the run name through XCom.
-The Docker task loads it using the application account, and the final task
-verifies the committed result with a read-only transaction. Airflow metadata
-credentials are not passed to the processing container.
-
-Trigger `radiofrance_pipeline` for automatic download → chunk → embedding →
-database handoffs. Stage DAGs remain available for manual use. If the loader
-commits but verification fails, retry the verification task for that run.
+`radiofrance_pipeline` coordinates the database-backed download, transcript,
+chunking and embedding stages. Each stage commits its completed results directly;
+there is no loader DAG. The parent generates the HTML catalogue after all shows
+succeed. The older file-based loader CLI remains only for retained historical
+imports and the one-off backfill tools, not the normal pipeline.
 
 ## Existing populated database
 

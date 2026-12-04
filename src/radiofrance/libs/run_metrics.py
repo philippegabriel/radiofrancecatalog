@@ -1,95 +1,53 @@
-"""Read a pipeline run's manifests and embedding sidecars without modifying artifacts."""
+"""Read committed progress for a pipeline run without using artifact files."""
 
-import json
-from pathlib import Path
-from typing import TypedDict, cast, NotRequired
+from contextlib import closing
+from importlib.resources import files
+from typing import TypedDict
 
-from chunking.job import ChunkManifest
-from download.job import DownloadManifest
-from radiofrance.libs.progress import EmbeddingProgress
-from radiofrance.libs.runs import run_folder
+import psycopg2
 
 
 class ShowMetrics(TypedDict):
-    description_embeddings: NotRequired[EmbeddingProgress | None]
-    episodes: int | None
-    transcripts: int | None
-    chunks: int | None
-    embeddings: EmbeddingProgress | None
+    episodes: int
+    transcripts: int
+    chunks: int
+    embeddings: int
+    generated: int
+    description_embeddings: int
+    descriptions_generated: int
+    descriptions_eligible: int
 
 
-def show_metrics(root: Path, run_id: str, show: str) -> ShowMetrics:
-    """Read published stage records; absent metrics remain unknown rather than zero."""
-    folder = run_folder(run_id)
-    result: ShowMetrics = {'episodes': None, 'transcripts': None, 'chunks': None, 'embeddings': None}
-    download = root / 'runs' / folder / show / 'download' / 'manifest.json'
-    if download.is_file():
-        source = cast(DownloadManifest, json.loads(download.read_text()))
-        result['episodes'] = source['new_episode_count']
-        result['transcripts'] = len(source['transcripts'])
-    chunks = root / 'runs' / folder / show / 'chunk' / 'manifest.json'
-    if chunks.is_file():
-        chunk = cast(ChunkManifest, json.loads(chunks.read_text()))
-        result['chunks'] = chunk['chunk_count']
-    progress = root / 'runs' / folder / show / 'embedding' / 'progress.json'
-    if progress.is_file():
-        result['embeddings'] = cast(EmbeddingProgress, json.loads(progress.read_text()))
-    descriptions = root / 'runs' / folder / show / 'description-embedding' / 'progress.json'
-    result['description_embeddings'] = (cast(EmbeddingProgress, json.loads(descriptions.read_text()))
-        if descriptions.is_file() else None)
-    return result
+def show_metrics(dsn: str, run_id: int, show: str) -> ShowMetrics:
+    """Read committed selected and completed counts from a read-only DB snapshot."""
+    sql = files('radiofrance.libs.database').joinpath('sql', 'select_run_metrics.sql').read_text(encoding='utf-8')
+    with closing(psycopg2.connect(dsn, connect_timeout=10)) as connection:
+        connection.set_session(readonly=True)
+        with connection.cursor() as cursor:
+            cursor.execute(sql, (run_id, show))
+            row = cursor.fetchone()
+            if row is None:
+                raise ValueError('Could not read run metrics')
+            return {'episodes': row[0], 'transcripts': row[1], 'chunks': row[2],
+                    'embeddings': row[3], 'generated': row[4], 'description_embeddings': row[5],
+                    'descriptions_generated': row[6], 'descriptions_eligible': row[7]}
 
 
-def describe_metrics(show: str, metrics: ShowMetrics) -> str:
-    """Format one show for the unified Airflow log, including measured rate and ETA."""
+def describe_metrics(show: str, metrics: ShowMetrics, rate: float | None = None) -> str:
+    """Format committed counts and optional observed embedding commit throughput."""
     text = (f"[{show}] episodes={metrics['episodes']}, transcripts={metrics['transcripts']}, "
-            f"chunks={metrics['chunks']}")
-    progress = metrics['embeddings']
-    if progress is not None:
-        text += (f"; embedding {progress['phase']}: {progress['generated']} generated, "
-                 f"{progress['cached']} cached, {progress['total']} total")
-        rate, remaining = progress['rate'], progress['remaining_seconds']
-        if rate is not None:
-            text += f"; {rate:.2f} embeddings/s (encoding only)"
-            if progress['provisional']:
-                text += ' [provisional]'
-        if remaining is not None:
-            text += f'; estimated encoding time remaining {remaining:.0f}s'
-        if progress['phase'] == 'completed':
-            text += f"; encoding {progress['encoding_seconds']:.1f}s, job elapsed {progress['elapsed_seconds']:.1f}s"
-    descriptions = metrics.get('description_embeddings')
-    if descriptions is not None:
-        text += f"; descriptions {descriptions['phase']}: {descriptions['generated']}/{descriptions['total']} generated, {descriptions['cached']} cached"
-        if descriptions['rate'] is not None:
-            text += f"; descriptions {descriptions['rate']:.2f}/s (encoding only)"
-        if descriptions['remaining_seconds'] is not None:
-            text += f"; description encoding remaining {descriptions['remaining_seconds']:.0f}s"
+            f"chunks={metrics['chunks']}, embeddings={metrics['embeddings']} "
+            f"({metrics['generated']} generated this run), description embeddings="
+            f"{metrics['description_embeddings']}/{metrics['descriptions_eligible']}")
+    if rate is not None and rate > 0:
+        text += f'; observed embedding commit throughput {rate:.2f}/s'
+        remaining = max(0, metrics['chunks'] - metrics['embeddings'])
+        text += f'; estimated remaining {remaining / rate:.0f}s at this rate'
     return text
 
 
-class RunTotals(TypedDict):
-    description_embeddings: int | None
-    episodes: int | None
-    transcripts: int | None
-    chunks: int | None
-    embeddings: int | None
-    generated: int | None
-    cached: int | None
-
-
-def run_totals(shows: dict[str, ShowMetrics]) -> RunTotals:
-    """Sum known counts across shows; any unreported input makes its total unknown."""
-    episodes = [item['episodes'] for item in shows.values()]
-    transcripts = [item['transcripts'] for item in shows.values()]
-    chunks = [item['chunks'] for item in shows.values()]
-    progress = [item['embeddings'] for item in shows.values()]
-    generated = sum(item['generated'] for item in progress if item is not None) if all(item is not None for item in progress) else None
-    cached = sum(item['cached'] for item in progress if item is not None) if all(item is not None for item in progress) else None
-    descriptions = [item.get('description_embeddings') for item in shows.values()]
-    description_count = (sum(item['generated'] + item['cached'] for item in descriptions if item is not None)
-        if all(item is not None for item in descriptions) else None)
-    return {'description_embeddings': description_count, 'episodes': sum(value for value in episodes if value is not None) if None not in episodes else None,
-        'transcripts': sum(value for value in transcripts if value is not None) if None not in transcripts else None,
-        'chunks': sum(value for value in chunks if value is not None) if None not in chunks else None,
-        'embeddings': generated + cached if generated is not None and cached is not None else None,
-        'generated': generated, 'cached': cached}
+def run_totals(shows: dict[str, ShowMetrics]) -> ShowMetrics:
+    """Sum committed counts across the selected shows."""
+    keys = ('episodes', 'transcripts', 'chunks', 'embeddings', 'generated',
+            'description_embeddings', 'descriptions_generated', 'descriptions_eligible')
+    return ShowMetrics(**{key: sum(item[key] for item in shows.values()) for key in keys})  # pyright: ignore[reportArgumentType]
