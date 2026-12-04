@@ -16,7 +16,7 @@ env:
 
 jobs:
   pipeline:
-    name: Ten episodes through Airflow
+    name: Two episodes through Airflow
     runs-on: ubuntu-24.04
     steps:
       - name: Check out source

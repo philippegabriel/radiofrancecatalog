@@ -1,11 +1,11 @@
 # Fixed integration sample
 
-`le-cours-de-l-histoire.json` selects exactly ten episodes for the
+`le-cours-de-l-histoire.json` selects exactly two episodes for the
 full Airflow integration workflow. IDs are committed explicitly; the sample must
-not be replaced with the latest ten episodes during a run.
+not be replaced with the latest episodes during a run.
 
-The selected episodes were published from 15 to 30 September 2026. They were
-chosen from the existing show catalogue, selecting distinct AOD UUIDs. All ten
+The selected episodes were published on 29 and 30 September 2026. They were
+chosen from the existing show catalogue, selecting distinct AOD UUIDs. Both
 transcript endpoints were checked on 22 October 2026 and returned nonempty,
 valid transcripts. Titles and publication timestamps provide human-readable
 context; the episode IDs define membership.
@@ -17,5 +17,5 @@ transcripts from the original selection were removed during data cleanup. Curren
 integration runs write transcripts into the shared corpus described in docs/storage.md.
 
 The integration workflow consumes this selection and verifies that
-all ten IDs complete the pipeline. The existing code-validation workflow remains
+both IDs complete the pipeline. The existing code-validation workflow remains
 model-free and does not call these live endpoints.

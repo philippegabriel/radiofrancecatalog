@@ -83,7 +83,7 @@ Configure two repository Actions secrets:
 
 The existing AWS secrets and `AIRFLOW_FERNET_KEY` are not used. The workflow runs
 entirely on a disposable Ubuntu runner; it does not connect to your installation.
-It starts with an empty application database and selects exactly the ten committed episode IDs
+It starts with an empty application database and selects exactly the two committed episode IDs
 in `fixtures/le-cours-de-l-histoire.json`. Metadata and transcripts are fetched
 live, with transcript segment counts checked before publication.
 A missing episode or changed transcript fails the run without substitution.
@@ -98,7 +98,7 @@ counts, chunks, normalized 256-dimensional vectors, description snapshots and
 that the second run created no replacement artefacts. Diagnostics and the
 catalogue are uploaded; credentials and model weights are excluded.
 
-Local database tests exercise the same SQL checks on ten synthetic transcripts
+Local database tests exercise the same SQL checks on two synthetic transcripts
 with deterministic vectors. They do not replace a live GitHub integration run.
 
 ## Shared Python package
@@ -122,7 +122,7 @@ After source changes, rebuild the affected processing images and the Airflow ima
 Compose no longer mounts individual processing modules into Airflow.
 
 The full integration pipeline also exports the HTML catalogue after database
-verification. CI checks the index link, the catalogue count manifest, and all ten
+verification. CI checks the index link, the catalogue count manifest, and both
 fixed episode IDs in the show page. The generated site is included in the uploaded
 diagnostics under `catalogue/`.
 

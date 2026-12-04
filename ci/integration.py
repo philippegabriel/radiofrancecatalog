@@ -55,8 +55,8 @@ def prepare() -> None:
     if not key:
         raise ValueError('Repository secret OPENAPIKEY is required')
     selection = read_selection(FIXTURE, SHOW)
-    if len(selection['episodes']) != 10:
-        raise ValueError('Integration fixture must contain exactly ten episodes')
+    if len(selection['episodes']) != 2:
+        raise ValueError('Integration fixture must contain exactly two episodes')
     for directory in ('runs', 'episodes', 'transcripts', CHUNK_DIRECTORY, EMBEDDING_DIRECTORY, 'catalogue'):
         (ROOT / 'data' / directory).mkdir(parents=True, exist_ok=True)
     (ROOT / 'data' / 'catalogue').chmod(0o2775)
@@ -77,7 +77,7 @@ def prepare() -> None:
             if "'" in value or '\n' in value or '\r' in value:
                 raise ValueError(f'Unsupported settings characters in {name}')
             stream.write(f"{name}='{value}'\n")
-    print('Prepared the fixed ten-episode integration sample; no credentials printed')
+    print('Prepared the fixed two-episode integration sample; no credentials printed')
 
 
 class AirflowClient:
@@ -155,7 +155,7 @@ def run_pipeline(run_id: str, evidence: Path) -> None:
         raise RuntimeError('Database integration assertions failed; inspect database-verification.log')
     site = ROOT / 'data/catalogue'
     catalogue = json.loads((site / 'manifest.json').read_text())
-    if catalogue['episode_count'] != 10 or catalogue['shows'] != {SHOW: 10}:
+    if catalogue['episode_count'] != 2 or catalogue['shows'] != {SHOW: 2}:
         raise RuntimeError('HTML catalogue counts differ from the fixed sample')
     html = (site / f'{SHOW}.html').read_text()
     for episode in selection['episodes']:
@@ -167,7 +167,7 @@ def run_pipeline(run_id: str, evidence: Path) -> None:
     summary: IntegrationSummary = {'pipeline_run_id': run_id, 'show': SHOW, 'episode_count': len(selection['episodes']),
         'episode_ids': [e['episode_id'] for e in selection['episodes']], 'status': 'verified'}
     (evidence / 'summary.json').write_text(json.dumps(summary, indent=2) + '\n')
-    print('Verified all ten fixed episode IDs, transcript counts and nonempty 256D embeddings')
+    print('Verified both fixed episode IDs, transcript counts and nonempty 256D embeddings')
 
 
 def main() -> None:

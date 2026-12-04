@@ -22,7 +22,7 @@ class PipelineDatabaseTests(unittest.TestCase):
         with psycopg2.connect(self.dsn) as connection, connection.cursor() as cursor:
             cursor.execute('TRUNCATE import_run, episode_identity, chunk_strategy, embedding_model RESTART IDENTITY CASCADE')
 
-    def test_ten_episode_integration_assertions(self) -> None:
+    def test_two_episode_integration_assertions(self) -> None:
         """Run both database-backed passes with fake inference and verify CI assertions."""
         from chunking.database_job import chunk_episodes
         from download.episode_selection import read_selection

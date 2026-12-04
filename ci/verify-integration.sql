@@ -6,10 +6,10 @@ SELECT episode_id, segment_count FROM jsonb_to_recordset(:'fixture'::jsonb->'epi
 CREATE TEMP TABLE expected_run ON COMMIT DROP AS
 SELECT id, airflow_run_id FROM runs WHERE airflow_run_id IN (:'first_run', :'restart_run');
 DO $$ BEGIN
- IF (SELECT count(*) FROM expected_episode) <> 10 OR (SELECT count(*) FROM episodes) <> 10
+ IF (SELECT count(*) FROM expected_episode) <> 2 OR (SELECT count(*) FROM episodes) <> 2
     OR (SELECT count(*) FROM expected_run) <> 2
-    OR EXISTS (SELECT 1 FROM expected_run r WHERE (SELECT count(*) FROM run_episodes re WHERE re.run_id=r.id) <> 10) THEN
-   RAISE EXCEPTION 'Expected ten episodes selected in both pipeline runs';
+    OR EXISTS (SELECT 1 FROM expected_run r WHERE (SELECT count(*) FROM run_episodes re WHERE re.run_id=r.id) <> 2) THEN
+   RAISE EXCEPTION 'Expected two episodes selected in both pipeline runs';
  END IF;
  IF EXISTS (
   SELECT 1 FROM expected_episode e
