@@ -48,6 +48,15 @@ through sudo for this step.
 
 ## 2. Start the two services
 
+The embedding model settings are in
+[`src/radiofrance/config/embedding.json`](../src/radiofrance/config/embedding.json).
+Optionally set `RF_EMBEDDING_CONFIG` in `.env` to another absolute host file path.
+Compose mounts it read-only into Airflow; each new pipeline run records its
+model selection in PostgreSQL before processing begins. File changes affect
+new runs, while retries keep their original model. See the
+[embedding guide](../jobs/embedding/README.md#model-configuration-and-run-identity)
+for supported settings and upgrade rebuild commands.
+
 Prepare the writable catalogue mount as your regular user. Its group must match
 `RF_GID` in `.env` (normally your primary group):
 
@@ -190,8 +199,8 @@ In the Airflow UI enable `radiofrance_pipeline`, `process_episodes`,
 Trigger `radiofrance_pipeline` and select shows, all enabled shows, or new
 Radio France show URLs. Optional inclusive date bounds select historical episodes.
 
-Each selected show runs episode download, transcript acquisition, chunking and
-both embedding stages in order. Completed results and run scope are written to
+Each selected show runs episode download, transcript acquisition, chunking,
+description embedding and transcript embedding, in that order. Completed results and run scope are written to
 PostgreSQL. The parent refreshes `data/catalogue/index.html` after all shows
 succeed. Open `monitor_run` → Logs for selected shows, committed counts and
 observed embedding commit throughput.

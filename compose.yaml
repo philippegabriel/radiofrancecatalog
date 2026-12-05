@@ -85,6 +85,7 @@ services:
       RF_SHOW: ${RF_SHOW:-mecaniques-du-journalisme}
       RF_EPISODE_SELECTION: ${RF_EPISODE_SELECTION:-}
       RF_HF_HUB_CACHE: ${RF_HF_HUB_CACHE:-}
+      RF_EMBEDDING_CONFIG: /opt/radiofrance/embedding.json
       RF_UID: ${RF_UID:-1000}
       RF_GID: ${RF_GID:-1000}
       RF_DOCKER_NETWORK: ${RF_DOCKER_NETWORK:-radiofrance_default}
@@ -100,6 +101,12 @@ services:
       - airflow-home:/opt/airflow
       # Current containerized pipeline DAGs and their shared helpers.
       - ./airflow/dags:/opt/airflow/dags:ro
+      - type: bind
+        source: ${RF_EMBEDDING_CONFIG:-./src/radiofrance/config/embedding.json}
+        target: /opt/radiofrance/embedding.json
+        read_only: true
+        bind:
+          create_host_path: false
       - ./data:/opt/radiofrance/data:ro
       - ./data/catalogue:/opt/radiofrance/catalogue:rw
       - /var/run/docker.sock:/var/run/docker.sock

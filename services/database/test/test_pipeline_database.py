@@ -59,8 +59,8 @@ class PipelineDatabaseTests(unittest.TestCase):
                 with patch('download.transcripts.fetch_transcript', return_value=transcript):
                     download_transcripts(run, selection['show'], self.dsn, delay=0)
                 chunk_episodes(run, selection['show'], self.dsn)
-                embed_episodes(run, selection['show'], Path('/unused'), self.dsn, encoder=FakeTranscriptEncoder())
                 embed_descriptions(run, selection['show'], Path('/unused'), self.dsn, encoder=FakeDescriptionEncoder())
+                embed_episodes(run, selection['show'], Path('/unused'), self.dsn, encoder=FakeTranscriptEncoder())
             psql = str(Path(os.environ['PG_BINDIR']) / 'psql') if 'PG_BINDIR' in os.environ else shutil.which('psql')
             assert psql is not None
             arguments = [psql, self.dsn, '-v', 'ON_ERROR_STOP=1', '-v', 'fixture=' + json.dumps(selection),

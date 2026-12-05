@@ -16,6 +16,52 @@ model rows may contain those extra fields; matching the compatibility fields
 reuses their sets without rewriting existing registrations or vectors. Multiple
 legacy model IDs may correspond to one compatibility identity.
 
+## Model configuration and run identity
+
+The default configuration is
+[`src/radiofrance/config/embedding.json`](../../src/radiofrance/config/embedding.json).
+It records model ID, pinned revision, precision, dimensions, normalization,
+transcript document prefix, query prefix and token limit. Batch size and thread
+count remain worker runtime options. The current runtime requires FP32,
+normalized 256-dimensional vectors; unsupported dimensions or precision fail
+before run creation. The description document template remains
+`title: {title} | text: {description}` and has its own model registration.
+
+Compose mounts this configuration read-only into Airflow. To select another
+file, set its absolute **host path** in `.env`:
+
+```dotenv
+RF_EMBEDDING_CONFIG=/absolute/path/to/embedding.json
+```
+
+When the file path changes, recreate Airflow to update the mount. Editing the
+contents of the mounted file applies to the next new pipeline run. New runs
+register the model in `embedding_model` and set `runs.model_id` in the same
+transaction that creates the run and its show selection. Retrying an existing
+run keeps its stored model even if the file changes or disappears.
+
+Both workers read that frozen identity from PostgreSQL, including the exact
+cached revision and encoder settings. They do not reread the config file or
+choose a new run model. The selected snapshot must already be downloaded into
+the mounted Hub cache. Other models must be compatible with the existing
+SentenceTransformers runtime and database; changing pipeline model selection
+does not reconfigure the MCP query encoder or regenerate existing embeddings.
+
+The stage order is download → transcripts → chunks → **description embeddings**
+→ **transcript embeddings** → catalogue. Each embedding stage launches its own
+container, loads the model only when work exists and exits afterward. Thus a
+failure during transcript embedding leaves completed descriptions searchable.
+
+After upgrading, rebuild the download, embedding and Airflow images before
+starting a new run (no database migration or volume reset):
+
+```bash
+sudo docker build -f jobs/download/Dockerfile -t radiofrance-download:dev .
+sudo docker build -f jobs/embedding/Dockerfile -t radiofrance-embedding:dev .
+sudo docker compose build airflow
+sudo docker compose up -d --no-deps airflow
+```
+
 ## Download the model on the host
 
 Use the Hugging Face CLI, without sudo or `--local-dir`:

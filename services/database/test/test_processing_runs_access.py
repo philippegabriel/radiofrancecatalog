@@ -2,8 +2,13 @@
 
 from contextlib import closing
 import os
+import json
+from pathlib import Path
+import tempfile
 import unittest
 from uuid import uuid4
+from unittest.mock import patch
+from radiofrance.libs.radiofrance.embedding_config import load_embedding_config
 
 import psycopg2
 
@@ -36,7 +41,7 @@ class ProcessingRunAccessTests(unittest.TestCase):
                            'JOIN run_shows rs ON rs.run_id=r.id WHERE r.id=%s GROUP BY r.id', (first['id'],))
             strategy, model, count = cursor.fetchone()
             self.assertIsNotNone(strategy)
-            self.assertIsNone(model)
+            self.assertIsNotNone(model)
             self.assertEqual(count, 1)
 
     def test_registration_rolls_back_on_invalid_selection(self) -> None:
@@ -49,3 +54,21 @@ class ProcessingRunAccessTests(unittest.TestCase):
             cursor.execute('SELECT EXISTS (SELECT 1 FROM shows WHERE slug=%s), '
                            'EXISTS (SELECT 1 FROM runs WHERE airflow_run_id=%s)', (slug, self.airflow_id))
             self.assertEqual(cursor.fetchone(), (False, False))
+
+    def test_retry_keeps_frozen_model_after_configuration_change(self) -> None:
+        """Register the selected model at creation and never reread it on retry."""
+        with patch.dict(os.environ, {'RF_EMBEDDING_CONFIG': ''}):
+            identity = load_embedding_config()
+        identity['max_tokens'] = 4096
+        selection: ShowSelection = {'shows': ['affaires-sensibles'], 'all_enabled': False, 'new_show_url': []}
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'model.json'
+            path.write_text(json.dumps(identity))
+            with patch.dict(os.environ, {'RF_EMBEDDING_CONFIG': str(path)}):
+                first = create_or_get_run(self.dsn, self.airflow_id, selection, None, None)
+                path.unlink()
+                retry = create_or_get_run(self.dsn, self.airflow_id, selection, None, None)
+        self.assertEqual(first, retry)
+        with closing(psycopg2.connect(self.dsn)) as connection, connection.cursor() as cursor:
+            cursor.execute('SELECT m.configuration FROM runs r JOIN embedding_model m ON m.id=r.model_id WHERE r.id=%s', (first['id'],))
+            self.assertEqual(cursor.fetchone()[0], identity)

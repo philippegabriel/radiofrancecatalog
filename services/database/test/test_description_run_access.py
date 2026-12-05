@@ -6,14 +6,13 @@ import os
 from pathlib import Path
 import unittest
 from uuid import uuid4
+from unittest.mock import patch
 
 import psycopg2
 
-from embedding.transcript_database_job import model_identity as transcript_identity
 from embedding.description_database_job import embed_descriptions, model_identity
 from radiofrance.libs.radiofrance.episodes import CatalogueRow
 from radiofrance.libs.database.insert_description_embeddings import PendingDescription, insert_description_embedding, register_description_model
-from radiofrance.libs.database.insert_transcript_embeddings import register_run_model
 from radiofrance.libs.database.insert_episodes import insert_episode
 from radiofrance.libs.database.runs import create_or_get_run
 from radiofrance.libs.radiofrance.shows import ShowSelection
@@ -45,8 +44,6 @@ class DescriptionRunTests(unittest.TestCase):
         self.runs = [create_or_get_run(self.dsn, 'test-' + str(uuid4()), selection, None, None)['id'] for _ in range(2)]
         self.episodes: list[int] = []
         with closing(psycopg2.connect(self.dsn)) as connection:
-            for run in self.runs:
-                register_run_model(connection, run, transcript_identity())
             for show, description in [(self.shows[0], 'description one'), (self.shows[0], 'description two'),
                                       (self.shows[0], 'description three'), (self.shows[0], '   '),
                                       (self.shows[1], 'other show')]:
@@ -77,7 +74,8 @@ class DescriptionRunTests(unittest.TestCase):
     def test_legacy_reuse_restart_and_show_isolation(self) -> None:
         """Keep matching legacy vectors and restart only missing work for this show."""
         encoder = FakeEncoder(fail_on=2)
-        with self.assertRaisesRegex(RuntimeError, 'interrupted'):
+        with patch.dict(os.environ, {'RF_EMBEDDING_CONFIG': '/not-read-for-existing-runs'}), \
+             self.assertRaisesRegex(RuntimeError, 'interrupted'):
             embed_descriptions(self.runs[0], self.shows[0], Path('/unused'), self.dsn,
                                encoder=encoder, batch_size=1, page_size=1)
         retry = FakeEncoder()
@@ -115,9 +113,7 @@ class DescriptionRunTests(unittest.TestCase):
         metrics = show_metrics(self.dsn, self.runs[1], self.shows[0])
         self.assertFalse(metrics['model_known'])
         self.assertEqual(metrics['descriptions_eligible'], 3)
-        with closing(psycopg2.connect(self.dsn)) as connection:
-            register_run_model(connection, self.runs[1], transcript_identity())
-        self.assertTrue(show_metrics(self.dsn, self.runs[1], self.shows[0])['model_known'])
+        self.assertTrue(show_metrics(self.dsn, self.runs[0], self.shows[0])['model_known'])
 
     def test_changed_source_updates_legacy_vector(self) -> None:
         """A changed description replaces the compatible legacy row in place."""

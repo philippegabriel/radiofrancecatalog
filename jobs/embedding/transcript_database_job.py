@@ -7,11 +7,11 @@ from typing import Protocol
 
 import psycopg2
 
-from embedding.transcript_embedding import (DIMENSIONS, DOCUMENT_PREFIX, MAX_TOKENS, MODEL_ID,
-    MODEL_REVISION, QUERY_PREFIX, SentenceEncoder, cached_snapshot, default_model_cache, verify_model)
+from embedding.transcript_embedding import SentenceEncoder, cached_snapshot, default_model_cache, verify_model
+from radiofrance.libs.radiofrance.embedding_config import load_embedding_config
 from radiofrance.libs.database.insert_chunks import chunking_strategy
 from radiofrance.libs.database.insert_transcript_embeddings import (EmbeddingIdentity, find_episodes_needing_embeddings,
-    insert_embedding_set, register_run_model, select_embedding_texts)
+    insert_embedding_set, read_run_model, select_embedding_texts)
 
 
 class Encoder(Protocol):
@@ -21,9 +21,7 @@ class Encoder(Protocol):
 
 def model_identity() -> EmbeddingIdentity:
     """Describe the vector-compatible model and document/query formatting."""
-    return {'model_id': MODEL_ID, 'revision': MODEL_REVISION, 'precision': 'float32',
-            'dimensions': DIMENSIONS, 'normalized': True, 'document_prefix': DOCUMENT_PREFIX,
-            'query_prefix': QUERY_PREFIX, 'max_tokens': MAX_TOKENS}
+    return load_embedding_config()
 
 
 def embed_episodes(run_id: int, show: str, cache: Path, dsn: str = '', *, batch_size: int = 1,
@@ -32,17 +30,18 @@ def embed_episodes(run_id: int, show: str, cache: Path, dsn: str = '', *, batch_
 
     Load the model at most once and only when text requires encoding. Runtime
     thread and batch choices do not affect the registered compatibility identity.
-    Compatible legacy configuration rows are reused when deciding what is missing.
+    Read model settings frozen when this run was created; never reread the config
+    file or replace the run model. Compatible legacy vectors are reused.
     """
     if batch_size < 1 or threads < 1 or page_size < 1:
         raise ValueError('Batch size, thread count and page size must be positive')
-    identity = model_identity()
     processed = 0
     after = 0
     with closing(psycopg2.connect(dsn, connect_timeout=10)) as connection:
         strategy, _ = chunking_strategy(connection, run_id, show)
         connection.rollback()
-        model_id, run_strategy = register_run_model(connection, run_id, identity)
+        model_id, run_strategy, identity = read_run_model(connection, run_id, show)
+        connection.rollback()
         if strategy != run_strategy:
             raise ValueError('Run chunking strategy changed')
         while True:
@@ -56,8 +55,9 @@ def embed_episodes(run_id: int, show: str, cache: Path, dsn: str = '', *, batch_
                 connection.rollback()
                 vectors: list[list[float]] = []
                 if texts and encoder is None:
-                    verify_model(cache)
-                    encoder = SentenceEncoder(cached_snapshot(cache), batch_size, threads)
+                    verify_model(cache, identity['model_id'], identity['revision'])
+                    encoder = SentenceEncoder(cached_snapshot(cache, identity['model_id'], identity['revision']),
+                                              batch_size, threads, identity=identity)
                 if encoder is not None:
                     for offset in range(0, len(texts), batch_size):
                         vectors.extend(encoder.encode(texts[offset:offset + batch_size]))

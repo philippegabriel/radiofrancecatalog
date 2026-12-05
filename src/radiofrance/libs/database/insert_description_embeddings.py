@@ -29,20 +29,6 @@ def _sql(name: str) -> str:
     return files('radiofrance.libs.database').joinpath('sql', f'{name}.sql').read_text(encoding='utf-8')
 
 
-def validate_description_run(connection: Connection, run_id: int, show: str,
-                             identity: DescriptionIdentity) -> None:
-    """Verify that the show is selected and the run uses the same base model."""
-    with connection.cursor() as cursor:
-        cursor.execute(_sql('description_run_context'), (run_id, show))
-        row = cursor.fetchone()
-        if row is None:
-            raise ValueError('Run/show is not selected or transcript model is not registered')
-        configuration = row[0]
-        shared = ('model_id', 'revision', 'precision', 'dimensions', 'normalized', 'query_prefix', 'max_tokens')
-        if any(configuration.get(key) != identity[key] for key in shared):
-            raise ValueError('Description model is incompatible with the run model')
-
-
 def register_description_model(connection: Connection, identity: DescriptionIdentity) -> int:
     """Register a description formatting identity without changing the run model."""
     if connection.status != STATUS_READY:

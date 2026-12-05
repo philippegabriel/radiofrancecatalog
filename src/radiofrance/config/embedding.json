@@ -1,0 +1,10 @@
+{
+  "model_id": "google/embeddinggemma-2",
+  "revision": "914f7f89142e33e77833254d9c9b90c3cef7303b",
+  "precision": "float32",
+  "dimensions": 256,
+  "normalized": true,
+  "document_prefix": "title: none | text: ",
+  "query_prefix": "task: search result | query: ",
+  "max_tokens": 8192
+}

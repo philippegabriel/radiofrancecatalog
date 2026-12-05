@@ -69,6 +69,9 @@ fail before show registration. Bounds are included in the unified monitor log.
 The selection is their union. At least one option is required. The initial task
 validates URLs and registers missing shows transactionally in shows,
 then records a processing run and freezes the exact selection in the application database and XCom.
+The embedding model configuration is loaded from RF_EMBEDDING_CONFIG and
+registered in embedding_model in the same transaction as the run. Subsequent
+stages read this frozen identity; config changes apply only to new runs.
 A retried selection task reuses the stored run and show selection. A short read-only registry query populates
 the multi-select suggestions during parsing; failures leave the DAG available.
 Suggestions are refreshed on the next parse and runtime selection is revalidated.
@@ -90,6 +93,8 @@ Successful shows commit independently; a failed show leaves those commits intact
 and does not prevent other already queued shows from running. The parent fails
 if any show fails. Both embedding stages commit each episode directly to the database. Date bounds
 apply through download selection. monitor_run reports both embedding stages.
+Description embedding runs after chunking and before transcript embedding so
+interrupted transcript work leaves complete description search results available.
 catalogue runs once only if all selected shows succeed, using
 all committed episodes. A new parent run reuses files and database cutoffs.
 Registered URLs persist even if acquisition later fails. URL syntax is validated

@@ -61,7 +61,7 @@ with DAG(
     doc_md="""
 ## Purpose and flow
 Process one show through episode download, transcript acquisition, chunking,
-transcript embedding and description embedding. Each stage commits completed
+description embedding and transcript embedding, in that order. Each stage commits completed
 work directly to PostgreSQL. The parent queues shows serially and refreshes the
 HTML catalogue after all selected shows succeed.
 
@@ -113,6 +113,6 @@ shows have succeeded.
     download = stage_operator('download', {'show': '{{ params.show }}'})
     transcript = stage_operator('transcript', {'show': '{{ params.show }}'})
     chunk = stage_operator('chunk', {'show': '{{ params.show }}'})
-    transcript_embedding = stage_operator('transcript_embedding', {'show': '{{ params.show }}'})
     description_embedding = stage_operator('description_embedding', {'show': '{{ params.show }}'})
-    _ = references >> download >> transcript >> chunk >> transcript_embedding >> description_embedding
+    transcript_embedding = stage_operator('transcript_embedding', {'show': '{{ params.show }}'})
+    _ = references >> download >> transcript >> chunk >> description_embedding >> transcript_embedding

@@ -6,13 +6,14 @@ import os
 from pathlib import Path
 import unittest
 from uuid import uuid4
+from unittest.mock import patch
 
 import psycopg2
 
 from embedding.transcript_database_job import embed_episodes, model_identity
 from radiofrance.libs.radiofrance.episodes import CatalogueRow
 from radiofrance.libs.database.insert_chunks import insert_chunk_set
-from radiofrance.libs.database.insert_episodes import insert_episode
+from radiofrance.libs.database.insert_episodes import insert_episode, select_existing_episodes
 from radiofrance.libs.database.insert_transcript_embeddings import insert_embedding_set, register_run_model
 from radiofrance.libs.database.insert_transcripts import insert_transcript
 from radiofrance.libs.database.runs import create_or_get_run
@@ -86,7 +87,8 @@ class EmbeddingRunTests(unittest.TestCase):
     def test_legacy_identity_and_interrupted_restart(self) -> None:
         """Reuse runtime-varying legacy vectors, and retry only incomplete episodes."""
         encoder = FakeEncoder(fail_on=2)
-        with self.assertRaisesRegex(RuntimeError, 'interrupted'):
+        with patch.dict(os.environ, {'RF_EMBEDDING_CONFIG': '/not-read-for-existing-runs'}), \
+             self.assertRaisesRegex(RuntimeError, 'interrupted'):
             embed_episodes(self.runs[0], self.slug, Path('/unused'), self.dsn, encoder=encoder, page_size=1)
         retry = FakeEncoder()
         self.assertEqual(embed_episodes(self.runs[1], self.slug, Path('/unused'), self.dsn,
@@ -100,6 +102,11 @@ class EmbeddingRunTests(unittest.TestCase):
             self.assertEqual([row[2] for row in rows], [self.runs[0], self.runs[0], self.runs[1]])
             cursor.execute('SELECT configuration FROM embedding_model WHERE id=%s', (rows[1][1],))
             self.assertEqual(cursor.fetchone()[0], model_identity())
+        next_run = create_or_get_run(self.dsn, 'test-' + str(uuid4()),
+            {'shows': [self.slug], 'all_enabled': False, 'new_show_url': []}, None, None)['id']
+        self.runs.append(next_run)
+        with closing(psycopg2.connect(self.dsn)) as connection:
+            self.assertEqual(select_existing_episodes(connection, next_run, self.slug), 0)
 
     def test_wrong_count_rolls_back_set(self) -> None:
         """A vector count mismatch rolls back the already inserted set row."""

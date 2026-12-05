@@ -19,6 +19,9 @@ The parent supplies a database run ID and show. The embedding container selects
 nonblank descriptions needing vectors, formats title and description using the
 model's document template and commits each vector with its source text.
 Compatible existing vectors with matching source text are reused.
+Runs after chunking and before transcript embedding. The base model is already
+frozen in the database when the parent run is created; this stage does not depend
+on transcript embedding having executed. The model is loaded only when needed.
 
 ## Configuration and execution
 Trigger `radiofrance_pipeline`; build the embedding image and prepare the pinned

@@ -194,7 +194,7 @@ embedding = "jobs/embedding"
 catalogue = "jobs/catalogue"
 
 [tool.setuptools.package-data]
-"radiofrance" = ["assets/*"]
+"radiofrance" = ["assets/*", "config/*.json"]
 "radiofrance.libs.database" = ["sql/*.sql"]
 "radiofrance.sql" = ["*.sql"]
 

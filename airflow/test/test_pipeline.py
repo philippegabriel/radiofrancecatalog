@@ -89,9 +89,9 @@ class PipelineTests(unittest.TestCase):
 
     def test_order_waiting_and_failure_boundaries(self) -> None:
         """Serialize a whole show, defer stage waits, and never reset existing child runs."""
-        self.assertEqual(pipeline.dag.task_ids, ['prepare_pipeline', 'download', 'transcript', 'chunk', 'transcript_embedding', 'description_embedding'])
+        self.assertEqual(pipeline.dag.task_ids, ['prepare_pipeline', 'download', 'transcript', 'chunk', 'description_embedding', 'transcript_embedding'])
         previous = 'prepare_pipeline'
-        for operator in (pipeline.download, pipeline.transcript, pipeline.chunk, pipeline.transcript_embedding, pipeline.description_embedding):
+        for operator in (pipeline.download, pipeline.transcript, pipeline.chunk, pipeline.description_embedding, pipeline.transcript_embedding):
             self.assertEqual(operator.upstream_task_ids, {previous})
             self.assertTrue(operator.wait_for_completion)
             self.assertTrue(operator.deferrable)
@@ -117,7 +117,8 @@ class PipelineTests(unittest.TestCase):
             assert rendered.conf is not None
             self.assertEqual(rendered.conf['show'], 'new-show')
             self.assertEqual(rendered.conf['database_run_id'], '42')
-        self.assertEqual(pipeline.description_embedding.upstream_task_ids, {'transcript_embedding'})
+        self.assertEqual(pipeline.description_embedding.upstream_task_ids, {'chunk'})
+        self.assertEqual(pipeline.transcript_embedding.upstream_task_ids, {'description_embedding'})
         self.assertEqual(pipeline.description_embedding.trigger_dag_id, 'radiofrance_description_embedding')
         with patch.object(parent, 'export_catalogue', return_value={'episode_count': 3, 'shows': {'test': 3}}) as export, \
              patch.object(parent, 'registry_dsn', return_value='test-dsn'):

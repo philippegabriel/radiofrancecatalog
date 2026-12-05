@@ -46,6 +46,7 @@ class RunMetricsTests(unittest.TestCase):
         self.assertEqual(table_row(message, 'Chunks'), ['Chunks', '100', '90', '10', '0'])
         self.assertEqual(table_row(message, 'Transcript embed.'), ['Transcript embed.', '100', '30', '10', '60'])
         self.assertEqual(table_row(message, 'Description embed.'), ['Description embed.', '3', '1', '1', '1'])
+        self.assertLess(message.index('Description embed.'), message.index('Transcript embed.'))
         self.assertLessEqual(max(map(len, message.splitlines())), 100)
         header, separator = message.splitlines()[1:3]
         self.assertIn(' | ', header)

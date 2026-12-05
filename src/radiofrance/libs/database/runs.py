@@ -4,10 +4,12 @@ from contextlib import closing
 from datetime import date
 from importlib.resources import files
 import json
+import logging
 from typing import TypedDict
 
 import psycopg2
 
+from radiofrance.libs.radiofrance.embedding_config import load_embedding_config
 from radiofrance.libs.radiofrance.shows import Show, ShowSelection
 from radiofrance.libs.database.shows import resolve_shows_in_transaction
 
@@ -25,11 +27,12 @@ def create_or_get_run(dsn: str, airflow_run_id: str, selection: ShowSelection,
                       start_date: str | None, end_date: str | None) -> ProcessingRun:
     """Create a run and freeze its shows, or recover that selection after a retry.
 
-    Registering shows, the strategy, run and selection share one transaction.
+    Registering shows, strategy, configured model, run and selection share one transaction.
     A transaction-scoped lock serializes concurrent attempts for the same run.
     Reuse requires matching date bounds; show selection is frozen on first success.
-    Model identity remains unset until the embedding stage can supply its full
-    runtime configuration. No episode selection is created by this operation.
+    Model settings are loaded only for a new run and frozen in embedding_model.
+    A retry keeps its recorded model even if the configuration file has changed.
+    No episode selection is created by this operation.
     """
     if not airflow_run_id:
         raise ValueError('Airflow run ID is required')
@@ -57,8 +60,13 @@ def create_or_get_run(dsn: str, airflow_run_id: str, selection: ShowSelection,
             shows = resolve_shows_in_transaction(selection, connection)
             cursor.execute(_sql('register_chunk_strategy'), (strategy,))
             strategy_id = cursor.fetchone()[0]
-            cursor.execute(_sql('insert_processing_run'), (airflow_run_id, start, end, strategy_id))
+            identity = load_embedding_config()
+            cursor.execute(_sql('register_embedding_model'), (json.dumps(identity),))
+            model_id: int = cursor.fetchone()[0]
+            cursor.execute(_sql('insert_processing_run'), (airflow_run_id, start, end, strategy_id, model_id))
             run_id: int = cursor.fetchone()[0]
+            logging.getLogger(__name__).info('Processing run %s embedding model:\n%s', run_id,
+                '\n'.join(f'  {key}: {json.dumps(value)}' for key, value in identity.items()))
             for show in shows:
                 cursor.execute(_sql('insert_run_show'), (run_id, show['slug']))
                 if cursor.rowcount != 1:

@@ -40,9 +40,9 @@ def describe_metrics(show: str, metrics: ShowMetrics, rate: float | None = None,
         _row('Transcripts', metrics['episodes'] if selected else None, checked,
              metrics['transcripts_generated'], selected),
         _row('Chunks', scope, metrics['chunks'], metrics['chunks_generated'], selected, estimated),
-        _row('Transcript embed.', scope, metrics['embeddings'], metrics['generated'], model_known, estimated),
         _row('Description embed.', metrics['descriptions_eligible'] if selected else None,
              metrics['description_embeddings'], metrics['descriptions_generated'], model_known),
+        _row('Transcript embed.', scope, metrics['embeddings'], metrics['generated'], model_known, estimated),
     ]
     widths = [max(len(row[column]) for row in rows) for column in range(5)]
     table = [row[0].ljust(widths[0]) + ' | '

@@ -3,24 +3,24 @@
 from importlib.resources import files
 import json
 import math
-from typing import TypedDict
+from radiofrance.libs.radiofrance.embedding_config import (
+    EmbeddingIdentity as EmbeddingIdentity, validate_embedding_config)
 
 from psycopg2.extensions import STATUS_READY, connection as Connection
 
 
-class EmbeddingIdentity(TypedDict):
-    model_id: str
-    revision: str
-    precision: str
-    dimensions: int
-    normalized: bool
-    document_prefix: str
-    query_prefix: str
-    max_tokens: int
-
-
 def _sql(name: str) -> str:
     return files('radiofrance.libs.database').joinpath('sql', f'{name}.sql').read_text(encoding='utf-8')
+
+
+def read_run_model(connection: Connection, run_id: int, show: str) -> tuple[int, int, EmbeddingIdentity]:
+    """Read the frozen run model and strategy after verifying the selected show."""
+    with connection.cursor() as cursor:
+        cursor.execute(_sql('select_run_embedding_model'), (run_id, show))
+        row = cursor.fetchone()
+        if row is None or row[1] is None:
+            raise ValueError('Run/show is not selected or its model/strategy is not registered')
+        return int(row[0]), int(row[1]), validate_embedding_config(row[2])
 
 
 def register_run_model(connection: Connection, run_id: int, identity: EmbeddingIdentity) -> tuple[int, int]:

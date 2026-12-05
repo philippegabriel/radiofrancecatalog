@@ -19,6 +19,9 @@ The parent pipeline supplies a database run ID and show. The embedding container
 registers the vector compatibility identity, finds selected chunk sets lacking
 compatible embeddings, and commits complete per-episode vector sets to PostgreSQL.
 Existing vectors under compatible legacy model registrations are reused.
+The run's model identity is frozen by the parent on creation. This stage reads
+that identity rather than selecting or registering the run model. Description
+embedding completes first, and its results remain usable if this stage fails.
 
 ## Configuration and execution
 Build the embedding image and follow jobs/embedding/README.md to prepare the pinned

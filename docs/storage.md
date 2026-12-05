@@ -30,7 +30,7 @@ radiofrance_pipeline
   select_shows
   process_shows → process_episodes (one per show)
     radiofrance_download → radiofrance_transcript → radiofrance_chunk
-    → radiofrance_transcript_embedding → radiofrance_description_embedding
+    → radiofrance_description_embedding → radiofrance_transcript_embedding
   catalogue
   monitor_run
 ```
@@ -49,8 +49,9 @@ complete set is saved.
 Optional inclusive `from_date` and `to_date` refer to calendar days in
 Europe/Paris. They constrain episode selection for each chosen show. Without
 bounds, the download stage uses the committed per-show publication watermark;
-existing episodes are also selected conservatively while run model identity is
-not known at download time. The API cutoff does not reconcile new backdated
+existing episodes needing transcript checks or compatible embeddings are also
+selected. Model identity is frozen before download; compatibility checks include
+legacy model registrations and description source text. The API cutoff does not reconcile new backdated
 episodes automatically.
 
 ## Recovery
