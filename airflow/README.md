@@ -47,7 +47,7 @@ See the [deployment architecture](../docs/deployment-architecture.md),
 
 An optional `embedding` Compose profile now runs the published Triton CPU image.
 The lightweight asynchronous client is available in Airflow's dependency group;
-description embedding runs in an Airflow Python task through Triton. Transcript
-embedding still uses the existing job container. Start the embedding service
-before processing descriptions and rebuild Airflow for the new task. See
+both description and transcript embedding run as Airflow Python tasks through
+Triton. Start the embedding service before a run and rebuild Airflow for the new
+tasks. No embedding job image or model cache is needed in Airflow. See
 [client setup and smoke test](../docs/embedding-client.md).

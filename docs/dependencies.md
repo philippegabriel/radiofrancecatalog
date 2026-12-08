@@ -142,7 +142,7 @@ no PyTorch packages are installed into Airflow or the download/database images.
 GitHub Actions uses the pinned setup-uv action and caches uv downloads keyed by
 `uv.lock`. Analysis/test environments follow the same split as local development.
 The integration runner uses only `model-download` to obtain the model; actual
-inference remains in the embedding container. Live integration is still manually
+inference runs in the published Triton service. Live integration is still manually
 triggered and uses the existing fixed episode selection.
 
 Rebuild the affected images before using these changes in Compose. Existing
@@ -153,5 +153,5 @@ running services do not need to be changed merely to try the local uv commands.
 The Airflow group includes the lightweight `embedding-client` group. It adds the
 Triton gRPC client, not PyTorch or SentenceTransformers. See
 [client setup and published CPU service](embedding-client.md) for a standalone
-smoke test. Description embedding uses this client inside Airflow; transcript embedding
-still uses the existing inference container.
+smoke test. Both description and transcript embedding use this client inside Airflow.
+Inference runs in the separately deployed published Triton service.

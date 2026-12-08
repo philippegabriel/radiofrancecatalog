@@ -1,12 +1,12 @@
 """Test database-backed embedding identity, reuse and episode recovery."""
 
+import asyncio
 from contextlib import closing
 import json
 import os
-from pathlib import Path
 import unittest
 from uuid import uuid4
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 import psycopg2
 
@@ -26,7 +26,7 @@ class FakeEncoder:
         self.calls = 0
         self.fail_on = fail_on
 
-    def encode(self, texts: list[str]) -> list[list[float]]:
+    async def encode_formatted(self, texts: list[str], /) -> list[list[float]]:
         self.calls += 1
         if self.calls == self.fail_on:
             raise RuntimeError('interrupted')
@@ -89,10 +89,9 @@ class EmbeddingRunTests(unittest.TestCase):
         encoder = FakeEncoder(fail_on=2)
         with patch.dict(os.environ, {'RF_EMBEDDING_CONFIG': '/not-read-for-existing-runs'}), \
              self.assertRaisesRegex(RuntimeError, 'interrupted'):
-            embed_episodes(self.runs[0], self.slug, Path('/unused'), self.dsn, encoder=encoder, page_size=1)
+            asyncio.run(embed_episodes(self.runs[0], self.slug, self.dsn, encoder=encoder, page_size=1))
         retry = FakeEncoder()
-        self.assertEqual(embed_episodes(self.runs[1], self.slug, Path('/unused'), self.dsn,
-                                        encoder=retry, threads=8, batch_size=4), 1)
+        self.assertEqual(asyncio.run(embed_episodes(self.runs[1], self.slug, self.dsn, encoder=retry)), 1)
         self.assertEqual(retry.calls, 1)
         with closing(psycopg2.connect(self.dsn)) as connection, connection.cursor() as cursor:
             cursor.execute('SELECT episode_id,model_id,created_run_id FROM embedding_set WHERE episode_id=ANY(%s) ORDER BY episode_id', (self.episodes,))
@@ -108,6 +107,65 @@ class EmbeddingRunTests(unittest.TestCase):
         with closing(psycopg2.connect(self.dsn)) as connection:
             self.assertEqual(select_existing_episodes(connection, next_run, self.slug), 0)
 
+    def test_remote_identity_prefix_order_and_cached_restart(self) -> None:
+        """Use the frozen identity once, keep chunk order and avoid cached inference."""
+        from radiofrance.libs.database.insert_transcript_embeddings import read_run_model
+        with closing(psycopg2.connect(self.dsn)) as connection:
+            _, _, frozen = read_run_model(connection, self.runs[0], self.slug)
+            connection.rollback()
+            # Split the first pending episode into two distinct chunks.
+            with connection, connection.cursor() as cursor:
+                cursor.execute('UPDATE chunk_set SET chunk_count=2 WHERE episode_id=%s', (self.episodes[1],))
+                cursor.execute('UPDATE semantic_chunk SET end_seq=0,end_time=1 WHERE episode_id=%s', (self.episodes[1],))
+                cursor.execute('INSERT INTO semantic_chunk VALUES (%s,%s,1,1,1,1,2)',
+                               (self.episodes[1], self.strategy))
+        client = AsyncMock()
+        client.__aenter__.return_value = client
+        first = [1.0] + [0.0] * 255
+        second = [0.0, 1.0] + [0.0] * 254
+        client.encode_formatted.side_effect = [[first, second], [first]]
+        with patch('embedding.transcript_database_job.TritonEmbeddingClient', return_value=client) as factory, \
+             patch.dict(os.environ, {'RF_EMBEDDING_CONFIG': '/must-not-be-read'}):
+            self.assertEqual(asyncio.run(embed_episodes(self.runs[0], self.slug, self.dsn)), 2)
+            factory.assert_called_once_with(frozen)
+            self.assertEqual(client.encode_formatted.await_args_list[0].args[0],
+                             [frozen['document_prefix'] + 'hello', frozen['document_prefix'] + 'world'])
+            client.__aexit__.assert_awaited_once()
+            factory.reset_mock()
+            self.assertEqual(asyncio.run(embed_episodes(self.runs[1], self.slug, self.dsn)), 0)
+            factory.assert_not_called()
+        with closing(psycopg2.connect(self.dsn)) as connection, connection.cursor() as cursor:
+            cursor.execute('SELECT chunk_no,embedding::text FROM chunk_embedding WHERE episode_id=%s ORDER BY chunk_no',
+                           (self.episodes[1],))
+            self.assertEqual([(row[0], json.loads(row[1])) for row in cursor.fetchall()], [(0, first), (1, second)])
+
+    def test_remote_failure_preserves_completed_episode_only(self) -> None:
+        """Close the client without retrying and leave the interrupted set absent."""
+        client = AsyncMock()
+        client.__aenter__.return_value = client
+        client.encode_formatted.side_effect = [[[1.0] + [0.0] * 255], RuntimeError('server disappeared')]
+        with patch('embedding.transcript_database_job.TritonEmbeddingClient', return_value=client), \
+             self.assertRaisesRegex(RuntimeError, 'server disappeared'):
+            asyncio.run(embed_episodes(self.runs[0], self.slug, self.dsn))
+        self.assertEqual(client.encode_formatted.await_count, 2)
+        client.__aexit__.assert_awaited_once()
+        with closing(psycopg2.connect(self.dsn)) as connection, connection.cursor() as cursor:
+            cursor.execute('SELECT episode_id FROM embedding_set WHERE episode_id=ANY(%s) ORDER BY episode_id',
+                           (self.episodes,))
+            self.assertEqual([row[0] for row in cursor.fetchall()], self.episodes[:2])
+            cursor.execute('SELECT count(*) FROM chunk_embedding WHERE episode_id=%s', (self.episodes[2],))
+            self.assertEqual(cursor.fetchone()[0], 0)
+        self.assertEqual(asyncio.run(embed_episodes(self.runs[1], self.slug, self.dsn, encoder=FakeEncoder())), 1)
+
+    def test_empty_chunk_set_needs_no_server(self) -> None:
+        """Record an empty completed set without connecting to Triton."""
+        with closing(psycopg2.connect(self.dsn)) as connection, connection, connection.cursor() as cursor:
+            cursor.execute('DELETE FROM semantic_chunk WHERE episode_id=ANY(%s)', (self.episodes[1:],))
+            cursor.execute('UPDATE chunk_set SET chunk_count=0 WHERE episode_id=ANY(%s)', (self.episodes[1:],))
+        with patch('embedding.transcript_database_job.TritonEmbeddingClient') as factory:
+            self.assertEqual(asyncio.run(embed_episodes(self.runs[0], self.slug, self.dsn)), 2)
+            factory.assert_not_called()
+
     def test_wrong_count_rolls_back_set(self) -> None:
         """A vector count mismatch rolls back the already inserted set row."""
         with closing(psycopg2.connect(self.dsn)) as connection:
@@ -122,10 +180,10 @@ class EmbeddingRunTests(unittest.TestCase):
     def test_invalid_vector_does_not_publish_set(self) -> None:
         """Invalid vectors fail before a completion record can be inserted."""
         class InvalidEncoder:
-            def encode(self, texts: list[str]) -> list[list[float]]:
+            async def encode_formatted(self, texts: list[str], /) -> list[list[float]]:
                 return [[0.0] * 256 for _ in texts]
         with self.assertRaisesRegex(ValueError, 'Invalid normalized'):
-            embed_episodes(self.runs[0], self.slug, Path('/unused'), self.dsn, encoder=InvalidEncoder())
+            asyncio.run(embed_episodes(self.runs[0], self.slug, self.dsn, encoder=InvalidEncoder()))
         with closing(psycopg2.connect(self.dsn)) as connection, connection.cursor() as cursor:
             cursor.execute('SELECT count(*) FROM embedding_set WHERE episode_id=ANY(%s)', (self.episodes,))
             self.assertEqual(cursor.fetchone()[0], 1)

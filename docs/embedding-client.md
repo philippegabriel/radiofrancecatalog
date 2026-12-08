@@ -4,9 +4,8 @@ RadioFrance's remote inference client lives in
 `src/radiofrance/libs/embedding_client/`. It uses NVIDIA's asynchronous gRPC client;
 it does not load SentenceTransformers, PyTorch, tokenizers or model files.
 
-Description embedding now runs inside Airflow using this client and the published
-Triton CPU service. Transcript embedding still uses its original processing
-container; migrating it is the next increment. No schema migration is required.
+Both description and transcript embedding now run inside Airflow using this
+client and the published Triton CPU service. No schema migration is required.
 
 ## Run the published CPU service
 
@@ -107,8 +106,8 @@ also checks output shape, dtype, finite values and unit normalization.
 
 No inference retries or automatic server startup/replacement occur. Failed requests
 cancel the other workers, propagate to the caller and return no partial result set.
-Database transactions remain outside this library. Thus a later transcript-stage
-migration can commit a complete episode atomically and redo an interrupted episode.
+Database transactions remain outside this library. The transcript stage commits
+a complete episode atomically and redoes an interrupted episode on manual restart.
 
 ## Validation
 
@@ -148,5 +147,26 @@ responses or filesystem cache are persisted. No automatic retries or lifecycle
 management are added. Stop the service explicitly when finished.
 
 The manually triggered integration workflow also pulls and starts this published
-CPU service, collects its logs and removes it during cleanup. The legacy embedding
-image and host model cache are still required for transcript embedding.
+CPU service, collects its logs and removes it during cleanup. Neither pipeline
+embedding stage requires the legacy embedding image or a model cache in Airflow.
+
+## Transcript stage
+
+The `radiofrance_transcript_embedding` DAG also uses an Airflow Python task. It
+runs after description embedding and connects lazily to the same configured
+server. It reads the model and chunk strategy frozen on the database run, selects
+missing compatible episode sets, reconstructs chunk texts in order and prepends
+the stored `document_prefix` exactly once. Server-side batching and bounded
+concurrent requests are handled by the shared client.
+
+Each episode is encoded completely before its set and vectors are written in one
+transaction. If inference or validation fails, the episode remains incomplete and
+the task fails without retrying; earlier episodes remain committed. Start a new
+pipeline run to reuse those sets and redo the interrupted episode. No partial
+files or vectors are cached. Empty chunk sets can be completed without inference,
+and a fully cached run does not connect to the server.
+
+The same Airflow rebuild and Triton startup commands above apply to both stages.
+The integration workflow no longer builds the legacy embedding job image. Old
+file-based commands remain temporarily available for the later cleanup step; the
+MCP query encoder is unchanged by these migrations.

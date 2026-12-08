@@ -46,7 +46,7 @@ class PipelineDatabaseTests(unittest.TestCase):
             async def encode_formatted(self, formatted: list[str]) -> list[list[float]]:
                 return [[1.0] + [0.0] * 255 for _ in formatted]
         class FakeTranscriptEncoder:
-            def encode(self, texts: list[str]) -> list[list[float]]:
+            async def encode_formatted(self, texts: list[str], /) -> list[list[float]]:
                 return [[1.0] + [0.0] * 255 for _ in texts]
         transcript: Transcript = {'transcript': [{'start': 0.0, 'end': 1.0, 'text': 'Texte français.'}]}
         with tempfile.TemporaryDirectory() as directory:
@@ -61,7 +61,7 @@ class PipelineDatabaseTests(unittest.TestCase):
                     download_transcripts(run, selection['show'], self.dsn, delay=0)
                 chunk_episodes(run, selection['show'], self.dsn)
                 asyncio.run(embed_descriptions(run, selection['show'], self.dsn, encoder=FakeDescriptionEncoder()))
-                embed_episodes(run, selection['show'], Path('/unused'), self.dsn, encoder=FakeTranscriptEncoder())
+                asyncio.run(embed_episodes(run, selection['show'], self.dsn, encoder=FakeTranscriptEncoder()))
             psql = str(Path(os.environ['PG_BINDIR']) / 'psql') if 'PG_BINDIR' in os.environ else shutil.which('psql')
             assert psql is not None
             arguments = [psql, self.dsn, '-v', 'ON_ERROR_STOP=1', '-v', 'fixture=' + json.dumps(selection),

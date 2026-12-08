@@ -2,21 +2,19 @@
 
 from collections.abc import Mapping
 import os
-from pathlib import Path
+import asyncio
 
 from airflow.sdk import DAG, task
-from airflow.providers.docker.operators.docker import DockerOperator
-from docker.types import Mount
-
-CACHE_HOST = os.environ.get('RF_HF_HUB_CACHE', '')
+from radiofrance.libs.database.shows import registry_dsn
+from radiofrance.libs.embedding_client.client import load_client_settings
 
 with DAG(
     dag_id='radiofrance_transcript_embedding',
     description='Generate and commit complete episode transcript embedding sets.',
     doc_md="""
 ## Purpose and flow
-The parent pipeline supplies a database run ID and show. The embedding container
-registers the vector compatibility identity, finds selected chunk sets lacking
+The parent pipeline supplies a database run ID and show. An Airflow Python task
+uses the frozen vector compatibility identity, finds selected chunk sets lacking
 compatible embeddings, and commits complete per-episode vector sets to PostgreSQL.
 Existing vectors under compatible legacy model registrations are reused.
 The run's model identity is frozen by the parent on creation. This stage reads
@@ -24,10 +22,12 @@ that identity rather than selecting or registering the run model. Description
 embedding completes first, and its results remain usable if this stage fails.
 
 ## Configuration and execution
-Build the embedding image and follow jobs/embedding/README.md to prepare the pinned
-model cache. Set RF_HF_HUB_CACHE to its absolute host path and configure the
-application database and Docker network in Compose. Trigger radiofrance_pipeline;
-this DAG and its parent must be enabled. The model cache is mounted read-only.
+Start the published Triton CPU service using the embedding Compose profile and
+rebuild/recreate Airflow. See docs/embedding-client.md. Configure the application
+database and RF_EMBEDDING_ENDPOINT (default embeddingserver:8001), concurrency and
+request batch size in Compose. Trigger radiofrance_pipeline; this DAG and its
+parent must be enabled. Airflow loads no model or host model-cache files. The
+server validates against the frozen run identity before any inference.
 
 ## Recovery
 No automatic retries are configured. Each complete episode is committed in one
@@ -39,7 +39,7 @@ and an interrupted episode is regenerated.
 ) as dag:
     @task
     def prepare_embedding(params: Mapping[str, object]) -> None:
-        """Validate the selected run, show, database credentials and model cache path.
+        """Validate the selected run, show, database credentials and client settings.
 
         Inputs come from parent configuration and environment. Return no value;
         perform no database queries, model loading, file writes or network calls.
@@ -51,27 +51,22 @@ and an interrupted episode is regenerated.
             raise ValueError('A positive database_run_id is required')
         if not params.get('show'):
             raise ValueError('A selected show is required')
-        if not CACHE_HOST or not Path(CACHE_HOST).is_absolute():
-            raise ValueError('Set RF_HF_HUB_CACHE to an absolute host model cache path')
+        load_client_settings()
 
     ready = prepare_embedding()  # pyright: ignore[reportCallIssue]
-    embed = DockerOperator(
-        task_id='embed', image='radiofrance-embedding:dev',
-        entrypoint=['python', '-m', 'embedding.transcript_database_job'],
-        command=['--database-run-id', "{{ params.get('database_run_id') or '' }}",
-                 '--show', "{{ params.get('show') or '' }}"],
-        mounts=[Mount('/home/embedding/.cache/huggingface/hub', CACHE_HOST or '/not-configured-hf-cache',
-                      type='bind', read_only=True)],
-        environment={'HF_HUB_OFFLINE': '1', 'TRANSFORMERS_OFFLINE': '1',
-                     'PGHOST': os.environ.get('RF_DATABASE_HOST', 'postgres'),
-                     'PGPORT': os.environ.get('RF_DATABASE_PORT', '5432'),
-                     'PGDATABASE': 'radiofrance', 'PGUSER': 'radiofrance'},
-        private_environment={'PGPASSWORD': os.environ.get('RF_DATABASE_PASSWORD', '')},
-        user=f"{os.environ.get('RF_UID', '1000')}:{os.environ.get('RF_GID', '1000')}",
-        mount_tmp_dir=False, network_mode=os.environ.get('RF_DOCKER_NETWORK', 'radiofrance_default'),
-        mem_limit='4g', auto_remove='force', do_xcom_push=False,
-        doc_md='Read selected chunk text from PostgreSQL, generate normalized 256D vectors '
-               'with the offline model, and commit complete episode sets atomically. '
-               'The model cache is read-only and the database password is private.',
-    )
+    @task(task_id='embed', do_xcom_push=False)
+    def embed_transcripts(params: Mapping[str, object]) -> None:
+        """Generate selected transcript vectors through Triton and commit whole episodes.
+
+        Read the database run ID and show from parent parameters, and database and
+        transport settings from the environment. Select missing compatible sets,
+        format chunk texts with the frozen run prefix, and infer asynchronously.
+        Write each complete episode in one PostgreSQL transaction; return no XCom.
+        Errors fail without retries; completed episodes remain reusable on restart.
+        """
+        from embedding.transcript_database_job import embed_episodes
+
+        asyncio.run(embed_episodes(int(str(params['database_run_id'])), str(params['show']), registry_dsn()))
+
+    embed = embed_transcripts()  # pyright: ignore[reportCallIssue]
     _ = ready >> embed
