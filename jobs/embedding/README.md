@@ -52,7 +52,7 @@ runtime fields. Failures propagate without automatic retries. Start a new
 pipeline run to reuse completed work and redo the interrupted page or episode;
 no partial results are cached on disk.
 
-## Validation and retained legacy tools
+## Validation and query encoding
 
 ```bash
 uv run --locked --group test pyright
@@ -60,7 +60,12 @@ bash services/database/test/test-pipeline
 uv run --locked --group test python -m unittest tests.test_embedding_client
 ```
 
-The older file-based `transcript_embedding.py` and `description_embedding.py`,
-their commands and the legacy Dockerfile remain temporarily for a later cleanup.
-They are not used by the Airflow pipeline. The MCP query encoder still uses its
-existing local model runtime.
+The obsolete manifest/NPY batch jobs, their tests and Dockerfile have been
+removed. The local model implementation needed by MCP and `query_to_embedding.py`
+lives in `src/radiofrance/libs/embedding_model/encoder.py`. Its FP32 query model
+behaviour is unchanged; pipeline stages use only the remote client.
+
+Standalone database-stage commands are `rf-embed-descriptions` and
+`rf-embed-transcripts` (or their `embedding.*_database_job` modules). They require
+`--database-run-id` and `--show`, libpq connection settings, and the Triton endpoint.
+Run them in the Airflow/test environment; the old `rf-embed` command is removed.

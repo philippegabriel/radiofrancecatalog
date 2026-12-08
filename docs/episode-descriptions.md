@@ -2,7 +2,8 @@
 
 The `radiofrance_description_embedding` Airflow DAG reads selected episodes
 from PostgreSQL and commits each description embedding directly to the database.
-It encodes the episode title and nonblank description using the configured model,
+It sends formatted text through the Triton client in the Airflow container;
+no model is loaded in Airflow. It encodes the episode title and nonblank description using the configured model,
 256 dimensions and the `title: {title} | text: {description}` document template.
 See [pipeline storage](storage.md) for the current workflow.
 

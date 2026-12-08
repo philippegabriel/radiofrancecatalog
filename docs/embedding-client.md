@@ -167,9 +167,9 @@ files or vectors are cached. Empty chunk sets can be completed without inference
 and a fully cached run does not connect to the server.
 
 The same Airflow rebuild and Triton startup commands above apply to both stages.
-The integration workflow no longer builds the legacy embedding job image. Old
-file-based commands remain temporarily available for the later cleanup step; the
-MCP query encoder is unchanged by these migrations.
+The integration workflow no longer builds the legacy embedding job image. The obsolete
+file-based commands and job Dockerfile have been removed. The MCP/query encoder
+is preserved in `radiofrance.libs.embedding_model.encoder` with unchanged behaviour.
 
 ## Choose a local or remote deployment
 
@@ -245,3 +245,7 @@ and is not GPU compute time. A failed call has no success message.
 For the local service, inspect `docker compose --profile embedding logs --tail
 100 embeddingserver`. The CI workflow checks inference from inside Airflow before
 triggering the pipeline, then keeps service and task logs in its diagnostics.
+
+The [CPU validation report](embedding-client-validation.md) records the real
+pipeline run, server-loss recovery and successful cached rerun with Triton offline.
+Remote P50 GPU validation is pending availability of that machine.

@@ -18,10 +18,6 @@ src/**/__pycache__/**
 !jobs/chunking/*.pyDockerfile
 !jobs/embedding/
 !jobs/embedding/*.py
-!jobs/embedding/
-!jobs/embedding/*.pyDockerfile
-!jobs/embedding/
-!jobs/embedding/*.pyrequirements.txt
 !services/
 !services/database/
 !services/database/sql/

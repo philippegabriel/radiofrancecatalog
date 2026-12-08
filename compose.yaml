@@ -120,7 +120,6 @@ services:
       RF_PROJECT_ROOT: ${RF_PROJECT_ROOT:-}
       RF_SHOW: ${RF_SHOW:-mecaniques-du-journalisme}
       RF_EPISODE_SELECTION: ${RF_EPISODE_SELECTION:-}
-      RF_HF_HUB_CACHE: ${RF_HF_HUB_CACHE:-}
       RF_EMBEDDING_CONFIG: /opt/radiofrance/embedding.json
       RF_EMBEDDING_ENDPOINT: ${RF_EMBEDDING_ENDPOINT:-embeddingserver:8001}
       RF_EMBEDDING_CONCURRENCY: ${RF_EMBEDDING_CONCURRENCY:-8}

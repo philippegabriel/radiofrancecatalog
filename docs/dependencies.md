@@ -51,11 +51,11 @@ Airflow's pins are scoped to its group instead of constraining the MCP/model
 runtime globally. They cover its actual dependency closure rather than installing
 all optional Airflow providers.
 
-Use a separate environment for native embedding work:
+Use a separate environment for local query encoding (MCP and the query helper):
 
 ```bash
 UV_PROJECT_ENVIRONMENT=venv/radiofrance \
-  uv run --locked --no-default-groups --group embedding rf-embed --help
+  uv run --locked --no-default-groups --group embedding python query_to_embedding.py --help
 ```
 
 For native MCP use the full group, rather than the model-free test group:
@@ -82,8 +82,8 @@ The entry points call the Python `main()` functions in the stage packages under
 | `rf-chunk-transcript` | `chunking.chunk_json_to_csv` | none |
 | `rf-download` | `download.job` | `download` |
 | `rf-chunk` | `chunking.job` | none |
-| `rf-embed` | `embedding.transcript_embedding` | `embedding` |
-| `rf-embed-descriptions` | `embedding.description_embedding` | `embedding` |
+| `rf-embed-transcripts` | `embedding.transcript_database_job` | `airflow` |
+| `rf-embed-descriptions` | `embedding.description_database_job` | `airflow` |
 | `rf-catalogue` | `catalogue.job` | `database` |
 
 For example:
@@ -111,20 +111,11 @@ lockfile. The current source is:
 https://raw.githubusercontent.com/apache/airflow/constraints-3.3.2/constraints-3.14.txt
 
 CPU builds of `torch` and `torchvision` are explicitly sourced from the official
-PyTorch CPU index. GPU backfill remains a separate one-off workflow. Its retained
-`jobs/embedding/requirements.txt` is a generated compatibility export without PyTorch,
-allowing the GPU tools to choose their own CUDA runtime. Regenerate it after
-model dependency updates:
-
-```bash
-uv export --locked --no-default-groups --group embedding --no-emit-project \
-  --no-emit-package torch --no-emit-package torchvision --no-hashes \
-  --no-header --no-annotate
-```
-
-Write that output below the explanatory comments in `jobs/embedding/requirements.txt`.
-Do not maintain another independent version list there. The maintained CPU
-Dockerfiles and CI do not consume this compatibility file.
+PyTorch CPU index. They are retained only for local query encoding and MCP; the
+pipeline calls the separately deployed Triton service. The old batch embedding
+Dockerfile, manifest/NPY jobs and compatibility requirements export are removed.
+The query encoder lives in `radiofrance.libs.embedding_model.encoder` and keeps
+its existing model, formatting and normalization behaviour.
 
 ## Containers and CI
 
@@ -132,7 +123,8 @@ Each CPU image copies the pinned uv binary, `pyproject.toml` and `uv.lock`, then
 uses `uv sync --locked --no-default-groups --group GROUP --no-editable`. Chunking
 needs no dependency group. The image's Python command uses the resulting virtual
 environment directly; uv is not required to synchronize anything at task startup.
-The embedding jobs therefore remain offline at runtime.
+Pipeline inference uses the configured Triton endpoint; no model is loaded in
+Airflow or the transient stage containers.
 
 Airflow retains its official base image, user and entrypoint, with the locked
 application environment isolated under `/opt/radiofrance-package/.venv`.

@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from unittest.mock import MagicMock, patch
 
-from embedding.transcript_embedding import SentenceEncoder
+from radiofrance.libs.embedding_model.encoder import SentenceEncoder
 from radiofrance.libs.radiofrance.embedding_config import load_embedding_config, validate_embedding_config
 
 
@@ -46,7 +46,7 @@ class EmbeddingConfigTests(unittest.TestCase):
         model = sentence.SentenceTransformer.return_value
         model.tokenizer.return_value = {'input_ids': [[1, 2, 3]]}
         model.encode.return_value.tolist.return_value = [[1.0] + [0.0] * 255]
-        with patch('embedding.transcript_embedding.importlib.import_module', side_effect=[torch, sentence]):
+        with patch('radiofrance.libs.embedding_model.encoder.importlib.import_module', side_effect=[torch, sentence]):
             encoder = SentenceEncoder(Path('/unused'), 2, 3, identity=identity)
             encoder.encode(['example'])
         self.assertEqual(model.max_seq_length, 512)

@@ -115,7 +115,8 @@ from `services/database/sql`. The download stage reads the committed per-show cu
 uses the selected database run and commits episode results. See [dependency setup](../docs/dependencies.md).
 
 The job entry points are `python -m download.job`, `python -m chunking.job`,
-`python -m embedding.transcript_embedding` and `python -m catalogue.job`. The standalone
+`python -m embedding.description_database_job`,
+`python -m embedding.transcript_database_job` and `python -m catalogue.job`. The standalone
 fetch commands are `python -m download.fetch_episodes` and
 `python -m download.fetch_transcripts`. Their arguments are unchanged.
 

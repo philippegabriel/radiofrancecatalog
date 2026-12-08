@@ -16,8 +16,8 @@ rf-fetch-transcripts = "download.fetch_transcripts:main"
 rf-chunk-transcript = "chunking.chunk_json_to_csv:main"
 rf-download = "download.job:main"
 rf-chunk = "chunking.job:main"
-rf-embed = "embedding.transcript_embedding:main"
-rf-embed-descriptions = "embedding.description_embedding:main"
+rf-embed-transcripts = "embedding.transcript_database_job:main"
+rf-embed-descriptions = "embedding.description_database_job:main"
 rf-catalogue = "catalogue.job:main"
 
 [dependency-groups]
@@ -185,7 +185,7 @@ dev = ["pyright==1.1.414"]
 test = [{include-group = "airflow"}, {include-group = "download"}]
 
 [tool.setuptools]
-packages = ["radiofrance", "radiofrance.libs", "radiofrance.libs.database", "radiofrance.libs.radiofrance", "radiofrance.libs.artifacts", "radiofrance.libs.embedding_client", "radiofrance.sql", "download", "chunking", "embedding", "catalogue"]
+packages = ["radiofrance", "radiofrance.libs", "radiofrance.libs.database", "radiofrance.libs.radiofrance", "radiofrance.libs.artifacts", "radiofrance.libs.embedding_client", "radiofrance.libs.embedding_model", "radiofrance.sql", "download", "chunking", "embedding", "catalogue"]
 
 [tool.setuptools.package-dir]
 radiofrance = "src/radiofrance"

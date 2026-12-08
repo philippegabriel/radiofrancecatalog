@@ -12,7 +12,7 @@ from psycopg2.extensions import make_dsn
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from retrieval import CorpusHit, Retrieval, combine_hits
-from embedding.transcript_embedding import DOCUMENT_PREFIX, MODEL_ID, MODEL_REVISION, QUERY_PREFIX
+from radiofrance.libs.embedding_model.encoder import DOCUMENT_PREFIX, MODEL_ID, MODEL_REVISION, QUERY_PREFIX
 
 
 class ValidationTests(unittest.TestCase):
