@@ -1268,6 +1268,19 @@ wheels = [
 ]
 
 [[package]]
+name = "ml-dtypes"
+version = "0.5.4"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "numpy" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/0e/4a/c27b42ed9b1c7d13d9ba8b6905dece787d6259152f2309338aed29b2447b/ml_dtypes-0.5.4.tar.gz", hash = "sha256:8ab06a50fb9bf9666dd0fe5dfb4676fa2b0ac0f31ecff72a6c3af8e22c063453", size = 692314, upload-time = "2025-11-17T22:32:31.031Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/c6/bb/82c7dcf38070b46172a517e2334e665c5bf374a262f99a283ea454bece7c/ml_dtypes-0.5.4-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:14a4fd3228af936461db66faccef6e4f41c1d82fcc30e9f8d58a08916b1d811f", size = 5010230, upload-time = "2025-11-17T22:32:14.38Z" },
+    { url = "https://files.pythonhosted.org/packages/79/2b/a826ba18d2179a56e144aef69e57fb2ab7c464ef0b2111940ee8a3a223a2/ml_dtypes-0.5.4-cp314-cp314t-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:0d2ffd05a2575b1519dc928c0b93c06339eb67173ff53acb00724502cda231cf", size = 5366332, upload-time = "2025-11-17T22:32:21.193Z" },
+]
+
+[[package]]
 name = "more-itertools"
 version = "11.1.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1862,6 +1875,18 @@ wheels = [
 ]
 
 [[package]]
+name = "python-rapidjson"
+version = "1.26"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/55/6e/a1f7ac71cf915cd5cd51a274c2838b69f9d8ad8a2ed1ab7a20d8e7c4edc8/python_rapidjson-1.26.tar.gz", hash = "sha256:db95af0b5ed5f89d4f91480477a0ea8c7646283e489dd9046e28503e85e08f98", size = 249614, upload-time = "2026-11-01T07:32:05.253Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/0f/a0/7aed7b8753d4d6d4196894a7b1629b9b5498a067fafef89a8e351f902d9f/python_rapidjson-1.26-cp314-cp314-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:fd5e583a8334a90774a327a67ca986ac7443166a53a87d13f59ccd48bebc5e52", size = 1801036, upload-time = "2026-11-01T08:57:41.874Z" },
+    { url = "https://files.pythonhosted.org/packages/b9/f3/d6d145d329df0b11b9a9fa95c874bd8f530a78e799795bc52566601db1b2/python_rapidjson-1.26-cp314-cp314-musllinux_1_2_x86_64.whl", hash = "sha256:9f210b2dfad16647ee298bc9dc9209c6ad1535bb8c5d9d57ba42442d8b57d595", size = 2715342, upload-time = "2026-11-01T08:57:48.598Z" },
+    { url = "https://files.pythonhosted.org/packages/61/44/77deb6e2bf2efe1c0449bb5e669d0c9258eb60a3cd0934b21f69efdb6d3b/python_rapidjson-1.26-cp314-cp314t-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:36c598beaeabe853e50fdee66b3cf38a01acd9f778c7f00f1a1016a6af4cbd41", size = 1790690, upload-time = "2026-11-01T08:57:59.272Z" },
+    { url = "https://files.pythonhosted.org/packages/13/29/889282ca874f0faca751000d777c43628e9172844109fb0cbc5aa702f596/python_rapidjson-1.26-cp314-cp314t-musllinux_1_2_x86_64.whl", hash = "sha256:4a2d225ecbc4688e91c1d3d86f404dde7965899c83eae127c45a5eb780ba470e", size = 2702668, upload-time = "2026-11-01T08:58:07.104Z" },
+]
+
+[[package]]
 name = "python-slugify"
 version = "9.0.0"
 source = { registry = "https://pypi.org/simple" }
@@ -2030,6 +2055,7 @@ airflow = [
     { name = "tenacity" },
     { name = "termcolor" },
     { name = "text-unidecode" },
+    { name = "tritonclient", extra = ["grpc"], marker = "extra == 'group-11-radiofrance-airflow' or (extra == 'group-11-radiofrance-embedding' or extra == 'group-11-radiofrance-mcp' or extra == 'group-11-radiofrance-mcp-test') and extra == 'group-11-radiofrance-test'" },
     { name = "typer", version = "0.27.2", source = { registry = "https://pypi.org/simple" } },
     { name = "typing-extensions" },
     { name = "typing-inspection", version = "0.4.4", source = { registry = "https://pypi.org/simple" } },
@@ -2065,6 +2091,10 @@ embedding = [
     { name = "torch" },
     { name = "torchvision" },
     { name = "transformers" },
+]
+embedding-client = [
+    { name = "numpy" },
+    { name = "tritonclient", extra = ["grpc"] },
 ]
 mcp = [
     { name = "huggingface-hub" },
@@ -2208,6 +2238,7 @@ test = [
     { name = "tenacity" },
     { name = "termcolor" },
     { name = "text-unidecode" },
+    { name = "tritonclient", extra = ["grpc"], marker = "extra == 'group-11-radiofrance-test' or extra == 'group-11-radiofrance-airflow' and (extra == 'group-11-radiofrance-embedding' or extra == 'group-11-radiofrance-mcp' or extra == 'group-11-radiofrance-mcp-test')" },
     { name = "typer", version = "0.27.2", source = { registry = "https://pypi.org/simple" } },
     { name = "typing-extensions" },
     { name = "typing-inspection", version = "0.4.4", source = { registry = "https://pypi.org/simple" } },
@@ -2348,6 +2379,7 @@ airflow = [
     { name = "tenacity", specifier = "==9.1.4" },
     { name = "termcolor", specifier = "==3.3.0" },
     { name = "text-unidecode", specifier = "==1.3" },
+    { name = "tritonclient", extras = ["grpc"], specifier = "==2.74.0" },
     { name = "typer", specifier = "==0.27.2" },
     { name = "typing-extensions", specifier = "==4.16.0" },
     { name = "typing-inspection", specifier = "==0.4.4" },
@@ -2381,6 +2413,10 @@ embedding = [
     { name = "torch", specifier = "==2.14.0+cpu", index = "https://download.pytorch.org/whl/cpu" },
     { name = "torchvision", specifier = "==0.29.1+cpu", index = "https://download.pytorch.org/whl/cpu" },
     { name = "transformers", specifier = "==5.20.2" },
+]
+embedding-client = [
+    { name = "numpy", specifier = "==2.5.3" },
+    { name = "tritonclient", extras = ["grpc"], specifier = "==2.74.0" },
 ]
 mcp = [
     { name = "huggingface-hub", specifier = "==1.33.0" },
@@ -2522,6 +2558,7 @@ test = [
     { name = "tenacity", specifier = "==9.1.4" },
     { name = "termcolor", specifier = "==3.3.0" },
     { name = "text-unidecode", specifier = "==1.3" },
+    { name = "tritonclient", extras = ["grpc"], specifier = "==2.74.0" },
     { name = "typer", specifier = "==0.27.2" },
     { name = "typing-extensions", specifier = "==4.16.0" },
     { name = "typing-inspection", specifier = "==0.4.4" },
@@ -2988,6 +3025,31 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/8c/4e/3cd6f08cc84ee612d40f3cdb1649475e7c997f2d5cbd95ade8780708af62/transformers-5.20.2.tar.gz", hash = "sha256:080871e061546d720be57f5846fce426f46b44d61574907cc7404c2cba49d180", size = 10225379, upload-time = "2026-10-19T17:46:03.092Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/96/b6/724faefed06913dd3e42e0476fe2c42448675c42f687a12bf810aa098005/transformers-5.20.2-py3-none-any.whl", hash = "sha256:7ae75dbc1fb3922aff1b6c97b9e5479d6cf26fd86a8866bfb71324190479f807", size = 12844921, upload-time = "2026-10-19T17:45:59.293Z" },
+]
+
+[[package]]
+name = "tritonclient"
+version = "2.74.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "ml-dtypes" },
+    { name = "numpy" },
+    { name = "python-rapidjson" },
+    { name = "urllib3", version = "2.7.0", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-11-radiofrance-airflow' or extra == 'group-11-radiofrance-test'" },
+    { name = "urllib3", version = "2.8.0", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-11-radiofrance-embedding' or extra == 'group-11-radiofrance-mcp' or extra == 'group-11-radiofrance-mcp-test' or (extra != 'group-11-radiofrance-airflow' and extra != 'group-11-radiofrance-test')" },
+]
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/37/b7/aec90fc89e37dbe69be5c903d67eff121a44098e075da4b34f02a9f17cce/tritonclient-2.74.0-py3-none-any.whl", hash = "sha256:0252de30581bf944ac36f12318ed2ca9d72dff9f6622afc9a37dcfd46f76f8ee", size = 108283, upload-time = "2026-11-02T17:43:32.382Z" },
+]
+
+[package.optional-dependencies]
+grpc = [
+    { name = "grpcio" },
+    { name = "numpy" },
+    { name = "packaging", version = "26.3", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-11-radiofrance-airflow' or extra == 'group-11-radiofrance-test'" },
+    { name = "packaging", version = "26.4", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-11-radiofrance-embedding' or extra == 'group-11-radiofrance-mcp' or extra == 'group-11-radiofrance-mcp-test' or (extra != 'group-11-radiofrance-airflow' and extra != 'group-11-radiofrance-test')" },
+    { name = "protobuf" },
+    { name = "python-rapidjson" },
 ]
 
 [[package]]

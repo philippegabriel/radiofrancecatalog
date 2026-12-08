@@ -42,3 +42,10 @@ uv run --locked --group test python -m unittest discover -s airflow/test -p 'tes
 See the [deployment architecture](../docs/deployment-architecture.md),
 [download](../jobs/download/README.md), [chunking](../jobs/chunking/README.md),
 [embedding](../jobs/embedding/README.md) and [database](../services/database/README.md) guides.
+
+## Remote embedding service (first increment)
+
+An optional `embedding` Compose profile now runs the published Triton CPU image.
+The lightweight asynchronous client is available in Airflow's dependency group;
+existing embedding DAGs are unchanged until their separate migration. See
+[client setup and smoke test](../docs/embedding-client.md).

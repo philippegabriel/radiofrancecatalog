@@ -39,6 +39,7 @@ No database migration, model download or corpus conversion is involved.
 | `airflow` | Airflow, required providers and their constrained dependency closure |
 | `test` | Airflow and download dependencies for deterministic pipeline tests |
 | `model-download` | Hugging Face CLI, without PyTorch or model inference libraries |
+| `embedding-client` | Asynchronous Triton gRPC client and NumPy, without inference libraries |
 | `embedding` | SentenceTransformers and CPU-only PyTorch |
 | `mcp-test` | MCP SDK/server and database libraries, without the embedding runtime |
 | `mcp` | Complete MCP runtime, including the embedding group |
@@ -146,3 +147,10 @@ triggered and uses the existing fixed episode selection.
 
 Rebuild the affected images before using these changes in Compose. Existing
 running services do not need to be changed merely to try the local uv commands.
+
+## Remote embedding client
+
+The Airflow group includes the lightweight `embedding-client` group. It adds the
+Triton gRPC client, not PyTorch or SentenceTransformers. See
+[client setup and published CPU service](embedding-client.md) for a standalone
+smoke test. Pipeline stage migration is a separate increment.

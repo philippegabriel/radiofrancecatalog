@@ -59,6 +59,42 @@ services:
     stop_grace_period: 30s
     restart: "no"
 
+  embeddingserver:
+    # Published Triton CPU only: no local build or FastAPI server variant.
+    image: ghcr.io/philippegabriel/embeddingserver:triton.cpu-latest
+    profiles: [embedding]
+    environment:
+      HF_TOKEN: ${HF_TOKEN:-}
+      EMBEDDING_THREADS: ${RF_EMBEDDING_SERVER_THREADS:-4}
+      TRITON_MAX_BATCH_SIZE: ${RF_EMBEDDING_SERVER_MAX_BATCH_SIZE:-8}
+      TRITON_QUEUE_DELAY_US: "2000"
+      TRITON_QUEUE_SIZE: "64"
+      TRITON_ALLOW_GPU_METRICS: "false"
+    user: "${RF_UID:-1000}:${RF_GID:-1000}"
+    volumes:
+      - type: bind
+        source: ${RF_HF_HUB_CACHE:-${HOME}/.cache/huggingface/hub}
+        target: /models
+        read_only: false
+        bind:
+          create_host_path: false
+    ports:
+      - "127.0.0.1:${RF_EMBEDDING_HTTP_PORT:-8092}:8000"
+      - "127.0.0.1:${RF_EMBEDDING_GRPC_PORT:-8093}:8001"
+      - "127.0.0.1:${RF_EMBEDDING_METRICS_PORT:-8094}:8002"
+    healthcheck:
+      test: [CMD, /usr/bin/python3, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/v2/health/ready', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30m
+      retries: 3
+    init: true
+    read_only: true
+    tmpfs: [/tmp]
+    shm_size: 256m
+    mem_limit: 4g
+    restart: "no"
+
   airflow:
     image: radiofrance-airflow:dev
     build:
@@ -86,6 +122,9 @@ services:
       RF_EPISODE_SELECTION: ${RF_EPISODE_SELECTION:-}
       RF_HF_HUB_CACHE: ${RF_HF_HUB_CACHE:-}
       RF_EMBEDDING_CONFIG: /opt/radiofrance/embedding.json
+      RF_EMBEDDING_ENDPOINT: ${RF_EMBEDDING_ENDPOINT:-embeddingserver:8001}
+      RF_EMBEDDING_CONCURRENCY: ${RF_EMBEDDING_CONCURRENCY:-8}
+      RF_EMBEDDING_REQUEST_BATCH_SIZE: ${RF_EMBEDDING_REQUEST_BATCH_SIZE:-1}
       RF_UID: ${RF_UID:-1000}
       RF_GID: ${RF_GID:-1000}
       RF_DOCKER_NETWORK: ${RF_DOCKER_NETWORK:-radiofrance_default}

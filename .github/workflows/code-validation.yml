@@ -49,7 +49,7 @@ jobs:
       - name: Type check
         run: uv run --locked --group test pyright
       - name: Validate Compose configuration
-        run: docker compose --profile mcp config --quiet
+        run: docker compose --profile mcp --profile embedding config --quiet
       - name: Check shell syntax
         run: |
           for script in airflow/configure ci/run-tests services/database/test/test-setup services/database/test/test-pipeline services/database/test/test-processing-runs services/mcp/configure services/mcp/install-service services/mcp/test/run-tests; do
