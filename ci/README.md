@@ -50,7 +50,7 @@ With uv and PostgreSQL/pgvector installed:
 uv run --locked --group test pyright
 uv run --locked --group test python ci/check_dags.py
 bash ci/run-tests
-AIRFLOW_UI_PASSWORD=ci-only-password docker compose --profile jobs config --quiet
+AIRFLOW_UI_PASSWORD=ci-only-password docker compose --profile embedding config --quiet
 ```
 
 Set `PG_BINDIR=/usr/lib/postgresql/17/bin` when selecting PostgreSQL 17 explicitly.
@@ -88,8 +88,9 @@ in `fixtures/le-cours-de-l-histoire.json`. Metadata and transcripts are fetched
 live, with transcript segment counts checked before publication.
 A missing episode or changed transcript fails the run without substitution.
 
-It builds the pipeline images, downloads the pinned model, starts Compose and
-unpauses the parent and child DAGs. Airflow runs the five database-backed stages
+It builds the download, chunking and Airflow images, downloads the pinned model,
+pulls the published Triton CPU image and starts the services. A real inference
+check runs from inside Airflow before unpausing the parent and child DAGs. Airflow runs the five database-backed stages
 and generates the catalogue. The driver triggers a second run with the same
 selection to check that committed results are reused.
 

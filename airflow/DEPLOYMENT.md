@@ -83,7 +83,7 @@ docker compose logs --tail=100 postgres airflow
 
 The UI is at [localhost:8082](http://localhost:8082). Port 8082 is intentional so
 the older host Airflow service on 8080 can remain running. The port binds only to
-loopback. PostgreSQL has no published host port and cannot conflict with host
+loopback. PostgreSQL publishes port 55432 on loopback by default, avoiding host
 PostgreSQL on port 5432. Choose another UI port if necessary:
 
 ```bash
@@ -168,7 +168,6 @@ in [download setup](../jobs/download/README.md), build the images:
 ```bash
 docker build -f jobs/download/Dockerfile -t radiofrance-download:dev .
 docker build -f jobs/chunking/Dockerfile -t radiofrance-chunk:dev .
-docker build -f jobs/embedding/Dockerfile -t radiofrance-embedding:dev .
 docker compose build airflow
 mkdir -p data/catalogue
 chgrp "$(id -g)" data/catalogue
@@ -182,10 +181,24 @@ catalogue mount; the wider data mount remains read-only. If `RF_GID` differs
 from your current group, use that configured group in the `chgrp` command.
 The setgid bit keeps newly generated directories in the shared group.
 
-Prefix Docker commands with `sudo` if needed. The embedding image needs the
-pinned model in the Hugging Face cache configured by `RF_HF_HUB_CACHE`; see the
-[embedding guide](../jobs/embedding/README.md). Set the host path and UID/GID
-with `bash airflow/configure`. The catalogue task runs inside Airflow and needs its writable catalogue mount.
+Prefix Docker commands with `sudo` if needed. Both embedding stages now run
+inside Airflow and use a separately running Triton service; no embedding job
+image or Airflow model-cache mount is required. For the local CPU service:
+
+```bash
+mkdir -p "${HOME}/.cache/huggingface/hub"
+docker compose --profile embedding pull embeddingserver
+docker compose --profile embedding up -d --no-build --wait --wait-timeout 1800 embeddingserver
+docker compose exec -T airflow python -m radiofrance.libs.embedding_client.check
+```
+
+If `.env` sets `RF_HF_HUB_CACHE`, create that directory instead. It must be writable
+by `RF_UID:RF_GID`; the server reuses or downloads its model at startup. See
+[embedding service setup](../docs/embedding-client.md) for token handling and how
+to use a remote P50/EC2 server instead. Set `RF_EMBEDDING_ENDPOINT` in `.env`, then
+recreate Airflow to apply environment changes. Stop the optional local service
+explicitly after processing to release memory. The pipeline does not manage it.
+The catalogue task needs its dedicated writable mount.
 
 Existing application databases must have the
 [processing-run migration](../services/database/PROCESSING_RUNS.md) applied.
@@ -203,7 +216,9 @@ Each selected show runs episode download, transcript acquisition, chunking,
 description embedding and transcript embedding, in that order. Completed results and run scope are written to
 PostgreSQL. The parent refreshes `data/catalogue/index.html` after all shows
 succeed. Open `monitor_run` → Logs for selected shows, committed counts and
-observed embedding commit throughput.
+observed embedding commit throughput. The log also identifies the Triton
+endpoint and request scheduling. Child embedding logs report inference submission
+and completion; the parent table changes only as results commit to PostgreSQL.
 
 If a stage fails, inspect its child task log and trigger a **new** parent run.
 Completed episode results are reused and incomplete work is retried. Automatic
@@ -215,5 +230,5 @@ uv run --locked --group test pyright
 bash ci/run-tests
 ```
 
-The manually triggered GitHub integration workflow verifies ten live episodes
+The manually triggered GitHub integration workflow verifies two live episodes
 and a second run that reuses their results.

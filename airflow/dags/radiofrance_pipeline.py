@@ -80,14 +80,16 @@ Suggestions are refreshed on the next parse and runtime selection is revalidated
 The download, transcript, chunk and embedding stages commit to PostgreSQL.
 select_shows queues one process_episodes run per selected show.
 That coordinator has max_active_runs=1, so only one show's processing chain can
-be active at once. Enable it, the six stage DAGs and this parent. Apply
+be active at once. Enable it, the five stage DAGs and this parent. Apply
  the upgrades in services/database/CATALOGUE_NAMES_MIGRATION.md to existing databases and rebuild
 the affected images. Fresh databases create the registry before episodes.
-Compose provides application DB credentials and Docker/model settings.
+Compose provides application DB credentials, Docker settings and the Triton
+endpoint. Keep the selected inference service available throughout the run;
+neither the coordinator nor the monitoring task manages its lifecycle.
 
 ## Outputs and recovery
-Each show has data/runs/<UTC timestamp>/<show>/download metadata and explicit shared
-corpus references. All stage records use data/runs/<timestamp>/<show>/<stage>.
+PostgreSQL stores run scope, completed transcripts, chunk sets and embeddings.
+The parent generates the HTML catalogue under data/catalogue after processing.
 Processing and monitoring have no elapsed-time deadline; manual cancellation remains available.
 Successful shows commit independently; a failed show leaves those commits intact
 and does not prevent other already queued shows from running. The parent fails
@@ -96,7 +98,7 @@ apply through download selection. monitor_run reports both embedding stages.
 Description embedding runs after chunking and before transcript embedding so
 interrupted transcript work leaves complete description search results available.
 catalogue runs once only if all selected shows succeed, using
-all committed episodes. A new parent run reuses files and database cutoffs.
+all committed episodes. A new parent run reuses compatible committed results and database cutoffs.
 Registered URLs persist even if acquisition later fails. URL syntax is validated
 before registration; the live API determines whether a programme actually exists.
 Automatic retries and child resets are disabled. See docs/storage.md.
@@ -205,6 +207,9 @@ including failed or skipped work. The monitor observes but does not hide failure
         model registration and estimate remaining duration from
         persisted transcript and description processing rates independently.
         Publish partial duration estimates with untimed stages labelled explicitly.
+        Log the configured Triton endpoint and request scheduling; these runtime
+        settings are separate from the frozen database model identity. Do not
+        poll, start, stop or manage the inference service here.
         Delete the Variable after terminal completion. A cancelled run may leave one behind. Return final per-show metrics
         and terminal states in XCom; failed stages remain failures in the parent.
         Monitoring has no elapsed-time deadline; cancellation still stops it.
@@ -224,6 +229,12 @@ including failed or skipped work. The monitor observes but does not hide failure
         next_samples: dict[str, dict[str, float]] = {}
         messages: dict[str, str] = {'selection': f'Selected shows ({len(requests)}):\n'
             + '\n'.join('  ' + request['conf']['show'] for request in requests)}
+        from radiofrance.libs.embedding_client.client import load_client_settings
+
+        embedding = load_client_settings()
+        messages['embedding_service'] = (f'Embedding server (Triton gRPC): {embedding.endpoint}\n'
+            f'  Concurrent requests: {embedding.concurrency}   Texts per request: {embedding.request_batch_size}\n'
+            '  Rates below measure committed database results, including inference and write time.')
         if requests:
             conf = requests[0]['conf']
             messages['date_range'] = ('Date range (Europe/Paris): '

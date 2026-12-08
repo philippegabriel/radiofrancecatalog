@@ -37,7 +37,8 @@ radiofrance_pipeline
 
 ## Unified pipeline progress
 
-Open `monitor_run` → Logs on the parent run. It reports selected shows and
+Open `monitor_run` → Logs on the parent run. It identifies the configured Triton
+endpoint and request scheduling, then reports selected shows and
 committed episode, transcript, chunk, transcript-vector and description-vector
 counts. It estimates observed embedding commit throughput from successive
 samples. This rate includes processing and database time; it is not an

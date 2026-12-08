@@ -117,11 +117,15 @@ class ClientTests(unittest.IsolatedAsyncioTestCase):
         """Concurrent responses remain aligned with input order and batching bounds."""
         server = FakeServer()
         settings = ClientSettings(concurrency=3, request_batch_size=2)
-        with patch('radiofrance.libs.embedding_client.client.aio.InferenceServerClient', return_value=server):
+        with self.assertLogs('radiofrance.libs.embedding_client.client', level='INFO') as logs, \
+             patch('radiofrance.libs.embedding_client.client.aio.InferenceServerClient', return_value=server):
             async with TritonEmbeddingClient(load_embedding_config(), settings) as client:
                 vectors = await client.encode_formatted([f'text {i}' for i in range(11)])
                 self.assertEqual(client.max_batch_size, 4)
         self.assertEqual(np.argmax(vectors, axis=1).tolist(), list(range(11)))
+        self.assertIn('Submitting 11 texts to Triton', '\n'.join(logs.output))
+        self.assertIn('Received and validated 11 vectors', '\n'.join(logs.output))
+        self.assertNotIn('text 0', '\n'.join(logs.output))
         self.assertEqual(server.requests, 6)
         self.assertEqual(server.peak, 3)
         self.assertTrue(server.closed)
@@ -168,13 +172,16 @@ class ClientTests(unittest.IsolatedAsyncioTestCase):
         """A server failure leaves no background workers or partial returned results."""
         server = FakeServer()
         server.fail = True
-        with patch('radiofrance.libs.embedding_client.client.aio.InferenceServerClient', return_value=server):
+        with self.assertLogs('radiofrance.libs.embedding_client.client', level='INFO') as logs, \
+             patch('radiofrance.libs.embedding_client.client.aio.InferenceServerClient', return_value=server):
             async with TritonEmbeddingClient(load_embedding_config(), ClientSettings(concurrency=3)) as client:
                 with self.assertRaises(ExceptionGroup):
                     await client.encode_formatted(['one', 'two', 'three', 'four'])
                 self.assertEqual(server.active, 0)
                 self.assertEqual(server.requests, 3)
                 self.assertEqual(server.cancelled, 2)
+        self.assertIn('Submitting 4 texts', '\n'.join(logs.output))
+        self.assertNotIn('Received and validated', '\n'.join(logs.output))
         self.assertTrue(server.closed)
 
     async def test_invalid_response_is_rejected(self) -> None:

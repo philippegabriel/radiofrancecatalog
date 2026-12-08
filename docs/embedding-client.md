@@ -16,7 +16,7 @@ ghcr.io/philippegabriel/embeddingserver:triton.cpu-latest
 ```
 
 There is no build context or FastAPI CPU variant. The `embedding` Compose profile
-keeps the service opt-in while the pipeline stages are being migrated. Commands
+keeps the local service optional when using a remote server. Commands
 below start only this service; Airflow and PostgreSQL are not required.
 
 ```bash
@@ -76,7 +76,7 @@ embedding service. The model cache persists. HTTP readiness is exposed on loopba
 | `RF_EMBEDDING_REQUEST_BATCH_SIZE` | `1` | Texts per request; must not exceed the advertised server limit |
 
 Use `127.0.0.1:8093` for a host-side check. The Docker hostname `embeddingserver`
-is resolvable inside the Compose network. A future remote server uses its own
+is resolvable inside the Compose network. A remote server uses its own
 reachable host:port; the current transport is plaintext gRPC for trusted networks.
 The server has separate runtime settings `RF_EMBEDDING_SERVER_THREADS` (default 4)
 and `RF_EMBEDDING_SERVER_MAX_BATCH_SIZE` (default 8); neither changes vector identity.
@@ -170,3 +170,78 @@ The same Airflow rebuild and Triton startup commands above apply to both stages.
 The integration workflow no longer builds the legacy embedding job image. Old
 file-based commands remain temporarily available for the later cleanup step; the
 MCP query encoder is unchanged by these migrations.
+
+## Choose a local or remote deployment
+
+The endpoint is a deployment setting in `.env`, not part of vector identity. Both
+embedding tasks use it. Change it between runs, then recreate Airflow; a plain
+`restart` does not apply changed Compose environment settings. Do not change the
+endpoint during an active run. A different server must still match the identity
+frozen on the run, including model revision and precision.
+
+For the local published CPU service:
+
+```dotenv
+RF_EMBEDDING_ENDPOINT=embeddingserver:8001
+RF_EMBEDDING_CONCURRENCY=8
+RF_EMBEDDING_REQUEST_BATCH_SIZE=1
+```
+
+Start the service using the commands above. For a remote server, set the address
+and **published gRPC port reachable from the Airflow container** instead. For
+example, if the P50 publishes gRPC on its LAN address at port 8093:
+
+```dotenv
+RF_EMBEDDING_ENDPOINT=192.168.0.57:8093
+RF_EMBEDDING_CONCURRENCY=8
+RF_EMBEDDING_REQUEST_BATCH_SIZE=1
+```
+
+This is an address example, not a check of the P50's current deployment. Start
+its GPU image using the embeddingserver repository's deployment instructions.
+The remote host must publish the port on its private/LAN interface rather than
+only `127.0.0.1`; allow access from the T480s. For EC2 use a reachable private
+network address and permit gRPC only from that network. The current client uses
+plaintext gRPC without authentication, so it is intended for trusted networks.
+The model runs remotely; weights and GPU libraries are not installed in Airflow.
+
+Apply and verify either configuration from the project root:
+
+```bash
+docker compose up -d --wait airflow
+docker compose exec -T airflow python -m radiofrance.libs.embedding_client.check
+```
+
+Run the check after rebuilding Airflow when updating source code. It verifies
+container-to-server connectivity, readiness, identity and real inference using
+the current configuration file; it writes no database records. Pipeline tasks
+separately validate against their own frozen database run identity. No local
+embedding service is required for a remote deployment. When switching away from
+a previously running local service, release its memory explicitly:
+
+```bash
+docker compose --profile embedding stop embeddingserver
+```
+
+Neither the DAG nor the client starts, stops or replaces servers. Keep the chosen
+server available for the run, and stop it when processing is finished. A lost
+server fails the embedding task; restore the service, check it and start a new
+parent run to reuse completed database results.
+
+## Monitoring and diagnostics
+
+`radiofrance_pipeline` → `monitor_run` → Logs shows the configured gRPC endpoint,
+request concurrency and texts per request once, alongside selected shows and
+the existing progress tables. Its rates and duration estimates use **committed
+database results**. During transcript embedding a complete episode becomes
+visible together, so the table can remain unchanged while inference is running.
+
+Each embedding child DAG's `embed` log reports readiness, the number of texts
+submitted and the number of validated vectors received with elapsed round-trip
+time. These messages contain no document text. Round-trip time includes client
+scheduling and the service queue/inference/response; it excludes database commits
+and is not GPU compute time. A failed call has no success message.
+
+For the local service, inspect `docker compose --profile embedding logs --tail
+100 embeddingserver`. The CI workflow checks inference from inside Airflow before
+triggering the pipeline, then keeps service and task logs in its diagnostics.

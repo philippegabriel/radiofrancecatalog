@@ -115,6 +115,8 @@ class RunMetricsTests(unittest.TestCase):
             self.assertFalse(parent.monitor_run(requests, run).is_done)
             self.assertIn('Selected shows (1):\n  test-show', output.getvalue())
             self.assertIn('Date range (Europe/Paris): 2026-10-01 to 2026-10-31', output.getvalue())
+            self.assertIn('Embedding server (Triton gRPC):', output.getvalue())
+            self.assertIn('Rates below measure committed database results', output.getvalue())
             read.assert_called_with('test-dsn', 42, 'test-show')
             ti.get_task_states.return_value = {run: {'process_shows_0': 'failed', 'catalogue': 'upstream_failed'}}
             self.assertTrue(parent.monitor_run(requests, run).is_done)
@@ -141,6 +143,8 @@ class RunMetricsTests(unittest.TestCase):
              patch.object(parent, 'show_metrics', side_effect=[first, first, second, second]), \
              patch.object(parent, 'registry_dsn', return_value='test-dsn'), \
              patch.object(parent.time, 'time', side_effect=[100.0, 105.0, 110.0, 120.0]), \
+             patch.dict('os.environ', {'RF_EMBEDDING_ENDPOINT': '192.168.0.57:8001',
+                                       'RF_EMBEDDING_CONCURRENCY': '4', 'RF_EMBEDDING_REQUEST_BATCH_SIZE': '2'}), \
              patch.object(parent.Variable, 'get', side_effect=lambda *args, **kwargs: stored.get('value', {})), \
              patch.object(parent.Variable, 'set', side_effect=save), \
              patch.object(parent.Variable, 'delete') as delete, redirect_stdout(StringIO()) as output:
@@ -149,6 +153,8 @@ class RunMetricsTests(unittest.TestCase):
             self.assertFalse(parent.monitor_run(requests, 'run').is_done)
             self.assertIn('Transcript embedding rate: 1.00/s', output.getvalue())
             self.assertEqual(output.getvalue().count('Selected shows (1):\n  test-show'), 1)
+            self.assertEqual(output.getvalue().count('Embedding server (Triton gRPC): 192.168.0.57:8001'), 1)
+            self.assertIn('Concurrent requests: 4   Texts per request: 2', output.getvalue())
             ti.get_task_states.return_value = {'run': {'process_shows_0': 'success', 'catalogue': 'success'}}
             self.assertTrue(parent.monitor_run(requests, 'run').is_done)
             delete.assert_called_once_with('radiofrance_monitor_42')

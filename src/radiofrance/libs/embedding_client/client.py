@@ -6,6 +6,7 @@ from dataclasses import dataclass
 import json
 import logging
 import os
+import time
 from types import TracebackType
 from typing import Self, TypedDict, cast
 from urllib.parse import urlsplit
@@ -154,6 +155,10 @@ class TritonEmbeddingClient:
             raise ValueError('Embedding inputs must be nonblank strings')
         if not texts:
             return []
+        LOGGER.info('Submitting %s texts to Triton at %s (request batch %s, concurrency %s)',
+                    len(texts), self.settings.endpoint, self.settings.request_batch_size,
+                    self.settings.concurrency)
+        started = time.monotonic()
         size = self.settings.request_batch_size
         offsets = iter(range(0, len(texts), size))
         vectors: list[list[float] | None] = [None] * len(texts)
@@ -184,4 +189,7 @@ class TritonEmbeddingClient:
                 group.create_task(worker())
         if any(vector is None for vector in vectors):
             raise RuntimeError('Embedding response set is incomplete')
+        elapsed = time.monotonic() - started
+        LOGGER.info('Received and validated %s vectors in %.2fs (inference round trip; excludes database commits)',
+                    len(vectors), elapsed)
         return [vector for vector in vectors if vector is not None]

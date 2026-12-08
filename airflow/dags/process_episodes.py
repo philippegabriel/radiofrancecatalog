@@ -68,8 +68,9 @@ HTML catalogue after all selected shows succeed.
 ## Configuration and recovery
 Trigger `radiofrance_pipeline` with show selection and optional date bounds.
 The parent supplies the database run ID and show to all stages. Enable all five
-child DAGs, configure the application database and read-only model cache, and
-build the job images. Automatic retries are disabled. After failure, start a
+child DAGs, configure the application database and Triton endpoint, start the
+embedding service, and build the download, chunking and Airflow images. Both
+embedding stages run inside Airflow and use the same separately deployed service. Automatic retries are disabled. After failure, start a
 new parent run: committed episodes and complete artefacts are reused.
 
 ## Outputs

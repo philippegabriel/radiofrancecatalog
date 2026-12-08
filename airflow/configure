@@ -14,12 +14,16 @@ chgrp "$(id -g)" data/catalogue
 chmod g+rws data/catalogue
 hf_cache_root="${HF_HUB_CACHE:-${HF_HOME:-${XDG_CACHE_HOME:-$HOME/.cache}/huggingface}/hub}"
 [[ "$hf_cache_root" = /* && "$hf_cache_root" != *"'"* && "$hf_cache_root" != *$'\n'* ]] || { echo 'Hugging Face cache must be an absolute, safely quoted path.' >&2; exit 1; }
+mkdir -p "$hf_cache_root"
 umask 077
 set -o noclobber
 {
   printf "RF_PROJECT_ROOT='%s'\n" "$project_root"
   printf "RF_HF_HUB_CACHE='%s'\n" "$hf_cache_root"
   printf "RF_EMBEDDING_CONFIG='%s/src/radiofrance/config/embedding.json'\n" "$project_root"
+  printf 'RF_EMBEDDING_ENDPOINT=embeddingserver:8001\n'
+  printf 'RF_EMBEDDING_CONCURRENCY=8\n'
+  printf 'RF_EMBEDDING_REQUEST_BATCH_SIZE=1\n'
   printf 'RF_UID=%s\n' "$(id -u)"
   printf 'RF_GID=%s\n' "$(id -g)"
   printf 'RF_DOCKER_GID=%s\n' "$(stat -c '%g' /var/run/docker.sock)"
