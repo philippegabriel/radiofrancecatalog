@@ -1,13 +1,12 @@
-# Triton embedding client — first increment
+# Triton embedding client
 
 RadioFrance's remote inference client lives in
 `src/radiofrance/libs/embedding_client/`. It uses NVIDIA's asynchronous gRPC client;
 it does not load SentenceTransformers, PyTorch, tokenizers or model files.
 
-This increment adds the client and an optional Compose service. The existing
-Airflow embedding stages still use their original processing container. Migrating
-description and transcript stages is the next increment; no production database
-or embedding registration changes are needed to test this client.
+Description embedding now runs inside Airflow using this client and the published
+Triton CPU service. Transcript embedding still uses its original processing
+container; migrating it is the next increment. No schema migration is required.
 
 ## Run the published CPU service
 
@@ -122,3 +121,32 @@ docker compose --profile embedding config --quiet
 Tests cover compatibility rejection, bounded concurrency, out-of-order completion,
 server readiness, batch limits, invalid vectors and cancellation without retries.
 They use fake transports and require neither Docker nor model weights.
+
+## Description stage
+
+Rebuild and recreate Airflow after updating the source:
+
+```bash
+docker compose build airflow
+docker compose up -d --wait airflow
+docker compose --profile embedding up -d --no-build --wait --wait-timeout 1800 embeddingserver
+```
+
+Then trigger `radiofrance_pipeline` as usual. Description embedding still follows
+chunking and precedes transcript embedding. The `embed` task is now a regular
+Python task inside Airflow. It selects bounded pages (100 descriptions), formats
+`title: {title} | text: {description}`, and sends asynchronous gRPC requests.
+The request batch size and concurrency remain transport settings, separate from
+the database page size. Airflow needs neither model weights nor PyTorch.
+
+The model identity comes from the database run. Compatible vectors with matching
+source text are reused; if there is no work, no server connection is opened. Each
+page is fully encoded and validated before its vectors are committed individually,
+with the existing source-text check. A failure retains previous commits; restart
+the pipeline manually to select only missing or changed descriptions. No partial
+responses or filesystem cache are persisted. No automatic retries or lifecycle
+management are added. Stop the service explicitly when finished.
+
+The manually triggered integration workflow also pulls and starts this published
+CPU service, collects its logs and removes it during cleanup. The legacy embedding
+image and host model cache are still required for transcript embedding.

@@ -1,5 +1,6 @@
 """Verify the database-backed pipeline and its integration assertions."""
 
+import asyncio
 import json
 import os
 from pathlib import Path
@@ -42,7 +43,7 @@ class PipelineDatabaseTests(unittest.TestCase):
             row['published_iso'] = item['published_iso']
             rows.append(row)
         class FakeDescriptionEncoder:
-            def encode_formatted(self, formatted: list[str]) -> list[list[float]]:
+            async def encode_formatted(self, formatted: list[str]) -> list[list[float]]:
                 return [[1.0] + [0.0] * 255 for _ in formatted]
         class FakeTranscriptEncoder:
             def encode(self, texts: list[str]) -> list[list[float]]:
@@ -59,7 +60,7 @@ class PipelineDatabaseTests(unittest.TestCase):
                 with patch('download.transcripts.fetch_transcript', return_value=transcript):
                     download_transcripts(run, selection['show'], self.dsn, delay=0)
                 chunk_episodes(run, selection['show'], self.dsn)
-                embed_descriptions(run, selection['show'], Path('/unused'), self.dsn, encoder=FakeDescriptionEncoder())
+                asyncio.run(embed_descriptions(run, selection['show'], self.dsn, encoder=FakeDescriptionEncoder()))
                 embed_episodes(run, selection['show'], Path('/unused'), self.dsn, encoder=FakeTranscriptEncoder())
             psql = str(Path(os.environ['PG_BINDIR']) / 'psql') if 'PG_BINDIR' in os.environ else shutil.which('psql')
             assert psql is not None

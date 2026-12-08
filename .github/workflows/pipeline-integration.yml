@@ -53,13 +53,17 @@ jobs:
           docker compose build airflow
       - name: Start PostgreSQL and Airflow
         run: docker compose up -d --wait --wait-timeout 600
+      - name: Start published Triton CPU embedding service
+        run: |
+          docker compose --profile embedding pull embeddingserver
+          docker compose --profile embedding up -d --no-build --wait --wait-timeout 1800 embeddingserver
       - name: Run full pipeline and verify database
         run: uv run --locked --no-default-groups --group model-download python ci/integration.py run --run-id "integration__${GITHUB_RUN_ID}__${GITHUB_RUN_ATTEMPT}" --evidence "$RF_CI_EVIDENCE"
       - name: Collect diagnostics
         if: always()
         run: |
           mkdir -p "$RF_CI_EVIDENCE"
-          docker compose logs --no-color > "$RF_CI_EVIDENCE/compose.log" 2>&1 || true
+          docker compose --profile embedding logs --no-color > "$RF_CI_EVIDENCE/compose.log" 2>&1 || true
           # Airflow log paths contain colons; upload-artifact rejects these names.
           # Stage raw logs outside the upload tree; preserve their paths in an archive.
           task_logs="$(mktemp -d)"
@@ -75,5 +79,5 @@ jobs:
       - name: Remove disposable containers and credentials
         if: always()
         run: |
-          docker compose down --volumes --remove-orphans
+          docker compose --profile embedding down --volumes --remove-orphans
           rm -f .env .OpenAPIKey

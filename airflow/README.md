@@ -43,9 +43,11 @@ See the [deployment architecture](../docs/deployment-architecture.md),
 [download](../jobs/download/README.md), [chunking](../jobs/chunking/README.md),
 [embedding](../jobs/embedding/README.md) and [database](../services/database/README.md) guides.
 
-## Remote embedding service (first increment)
+## Remote embedding service
 
 An optional `embedding` Compose profile now runs the published Triton CPU image.
 The lightweight asynchronous client is available in Airflow's dependency group;
-existing embedding DAGs are unchanged until their separate migration. See
+description embedding runs in an Airflow Python task through Triton. Transcript
+embedding still uses the existing job container. Start the embedding service
+before processing descriptions and rebuild Airflow for the new task. See
 [client setup and smoke test](../docs/embedding-client.md).

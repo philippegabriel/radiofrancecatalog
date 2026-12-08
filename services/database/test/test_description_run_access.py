@@ -1,12 +1,12 @@
 """Test description embedding compatibility and restart on a disposable database."""
 
+import asyncio
 from contextlib import closing
 import json
 import os
-from pathlib import Path
 import unittest
 from uuid import uuid4
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 import psycopg2
 
@@ -26,7 +26,7 @@ class FakeEncoder:
         self.fail_on = fail_on
         self.documents: list[str] = []
 
-    def encode_formatted(self, formatted: list[str]) -> list[list[float]]:
+    async def encode_formatted(self, formatted: list[str]) -> list[list[float]]:
         self.calls += 1
         if self.calls == self.fail_on:
             raise RuntimeError('interrupted')
@@ -76,11 +76,10 @@ class DescriptionRunTests(unittest.TestCase):
         encoder = FakeEncoder(fail_on=2)
         with patch.dict(os.environ, {'RF_EMBEDDING_CONFIG': '/not-read-for-existing-runs'}), \
              self.assertRaisesRegex(RuntimeError, 'interrupted'):
-            embed_descriptions(self.runs[0], self.shows[0], Path('/unused'), self.dsn,
-                               encoder=encoder, batch_size=1, page_size=1)
+            asyncio.run(embed_descriptions(self.runs[0], self.shows[0], self.dsn,
+                                            encoder=encoder, page_size=1))
         retry = FakeEncoder()
-        self.assertEqual(embed_descriptions(self.runs[1], self.shows[0], Path('/unused'), self.dsn,
-                                            encoder=retry, threads=8, batch_size=2), 1)
+        self.assertEqual(asyncio.run(embed_descriptions(self.runs[1], self.shows[0], self.dsn, encoder=retry)), 1)
         self.assertEqual(retry.documents, ['title: title | text: description three'])
         metrics = show_metrics(self.dsn, self.runs[1], self.shows[0])
         self.assertEqual(metrics['episodes'], 4)
@@ -93,6 +92,40 @@ class DescriptionRunTests(unittest.TestCase):
             self.assertEqual(len(rows), 3)
             self.assertEqual(rows[0][1], self.legacy)
             self.assertEqual([row[2] for row in rows], [self.runs[0], self.runs[0], self.runs[1]])
+
+    def test_client_is_lazy_and_uses_frozen_identity(self) -> None:
+        """Use one validated connection across pages and skip it for a cached restart."""
+        from radiofrance.libs.database.insert_transcript_embeddings import read_run_model
+        with closing(psycopg2.connect(self.dsn)) as connection:
+            _, _, frozen = read_run_model(connection, self.runs[0], self.shows[0])
+        client = AsyncMock()
+        client.__aenter__.return_value = client
+        client.encode_formatted.side_effect = FakeEncoder().encode_formatted
+        with patch('embedding.description_database_job.TritonEmbeddingClient', return_value=client) as factory, \
+             patch.dict(os.environ, {'RF_EMBEDDING_CONFIG': '/must-not-be-read'}):
+            self.assertEqual(asyncio.run(embed_descriptions(self.runs[0], self.shows[0], self.dsn,
+                                                            page_size=1)), 2)
+            factory.assert_called_once()
+            self.assertEqual(factory.call_args.args[0], frozen)
+            self.assertEqual(client.encode_formatted.await_count, 2)
+            client.__aexit__.assert_awaited_once()
+            factory.reset_mock()
+            self.assertEqual(asyncio.run(embed_descriptions(self.runs[1], self.shows[0], self.dsn)), 0)
+            factory.assert_not_called()
+
+    def test_server_failure_closes_connection_without_publishing_page(self) -> None:
+        """Fail without retries or incomplete commits when Triton rejects inference."""
+        client = AsyncMock()
+        client.__aenter__.return_value = client
+        client.encode_formatted.side_effect = RuntimeError('server disappeared')
+        with patch('embedding.description_database_job.TritonEmbeddingClient', return_value=client), \
+             self.assertRaisesRegex(RuntimeError, 'server disappeared'):
+            asyncio.run(embed_descriptions(self.runs[0], self.shows[0], self.dsn))
+        client.encode_formatted.assert_awaited_once()
+        client.__aexit__.assert_awaited_once()
+        with closing(psycopg2.connect(self.dsn)) as connection, connection.cursor() as cursor:
+            cursor.execute('SELECT count(*) FROM episode_embedding WHERE episode_id=ANY(%s)', (self.episodes,))
+            self.assertEqual(cursor.fetchone()[0], 1)  # Only the pre-existing vector.
 
     def test_changed_text_during_encoding_is_not_published(self) -> None:
         """A stale snapshot is rejected before writing its vector."""
@@ -120,7 +153,7 @@ class DescriptionRunTests(unittest.TestCase):
         with closing(psycopg2.connect(self.dsn)) as connection, connection, connection.cursor() as cursor:
             cursor.execute("UPDATE episodes SET description='revised' WHERE episode_id=%s", (self.episodes[0],))
         encoder = FakeEncoder()
-        embed_descriptions(self.runs[1], self.shows[0], Path('/unused'), self.dsn, encoder=encoder)
+        asyncio.run(embed_descriptions(self.runs[1], self.shows[0], self.dsn, encoder=encoder))
         self.assertIn('title: title | text: revised', encoder.documents)
         with closing(psycopg2.connect(self.dsn)) as connection, connection.cursor() as cursor:
             cursor.execute('SELECT model_id,source_description,created_run_id FROM episode_embedding WHERE episode_id=%s', (self.episodes[0],))

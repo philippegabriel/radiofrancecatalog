@@ -6,7 +6,7 @@ PostgreSQL, loads the offline model once when needed, and commits a complete
 embedding set per episode. Start a new pipeline run after failure; complete sets
 are reused. The image needs the database connection on the Compose network and
 the pinned model cache mounted read-only. Rebuild the embedding image and Airflow
-to pick up changes. Both transcript and description embeddings are committed
+to pick up changes. Transcript embeddings and remotely generated description embeddings are committed
 directly to the database.
 
 Compatibility is identified by model ID and revision, FP32, 256 dimensions,
@@ -48,7 +48,7 @@ SentenceTransformers runtime and database; changing pipeline model selection
 does not reconfigure the MCP query encoder or regenerate existing embeddings.
 
 The stage order is download → transcripts → chunks → **description embeddings**
-→ **transcript embeddings** → catalogue. Each embedding stage launches its own
+→ **transcript embeddings** → catalogue. Transcript embedding launches its own
 container, loads the model only when work exists and exits afterward. Thus a
 failure during transcript embedding leaves completed descriptions searchable.
 
@@ -111,8 +111,10 @@ uv run --locked --group test pyright
 
 ## Database-backed description embeddings
 
-`radiofrance_description_embedding` invokes
-`python -m embedding.description_database_job` in the same embedding image.
+`radiofrance_description_embedding` now calls the asynchronous
+`embedding.description_database_job` from a regular Airflow Python task.
+Inference uses the published Triton CPU service, not the local embedding image.
+See [client setup](../../docs/embedding-client.md) for startup and rebuilding Airflow.
 It selects nonblank descriptions in the database run, reuses compatible vectors
 whose saved title and description match, and commits each new vector with its
 source text. The description document template has its own compatibility identity;

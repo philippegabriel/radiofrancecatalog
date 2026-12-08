@@ -5,34 +5,43 @@ from pathlib import Path
 import sys
 import unittest
 from unittest.mock import patch
+from airflow.providers.standard.operators.python import PythonOperator
 
 sys.path.insert(0, str(Path(__file__).parent.parent / 'dags'))
 import radiofrance_description_embedding as stage
 
 
 class DescriptionDagTests(unittest.TestCase):
-    def test_container_configuration(self) -> None:
-        """Use the embedding image, database command and private credentials."""
+    def test_task_configuration(self) -> None:
+        """Run inside Airflow without a job container or model-cache dependency."""
         self.assertEqual(stage.dag.task_ids, ['prepare_descriptions', 'embed'])
-        self.assertEqual(stage.embed.entrypoint, ['python', '-m', 'embedding.description_database_job'])
-        self.assertEqual(stage.embed.retries, 0)
-        self.assertFalse(stage.embed.do_xcom_push)
-        self.assertNotIn('PGPASSWORD', stage.embed.environment)
-        self.assertIn('PGPASSWORD', stage.embed._private_environment)
-        self.assertTrue(stage.embed.mounts[0]['ReadOnly'])
+        operator = stage.dag.get_task('embed')
+        assert isinstance(operator, PythonOperator)
+        self.assertEqual(operator.retries, 0)
+        self.assertFalse(operator.do_xcom_push)
+        self.assertFalse(hasattr(operator, 'image'))
         self.assertTrue(stage.dag.doc_md)
-        self.assertTrue(stage.embed.doc_md)
+        self.assertTrue(operator.python_callable.__doc__)
 
     def test_preflight(self) -> None:
-        """Require model cache, database credentials and a selected run and show."""
-        with patch.dict(os.environ, {'RF_DATABASE_PASSWORD': 'test'}), patch.object(stage, 'CACHE_HOST', '/model-cache'):
+        """Require database credentials, valid endpoint and selected run and show."""
+        with patch.dict(os.environ, {'RF_DATABASE_PASSWORD': 'test', 'RF_HF_HUB_CACHE': '',
+                                    'RF_EMBEDDING_ENDPOINT': 'embeddingserver:8001'}):
             stage.prepare_descriptions.function({'database_run_id': 42, 'show': 'show'})
             for params in ({'database_run_id': 42}, {'show': 'show'}, {'database_run_id': 0, 'show': 'show'}):
                 with self.assertRaises(ValueError):
                     stage.prepare_descriptions.function(params)
-            with patch.object(stage, 'CACHE_HOST', ''):
+            with patch.dict(os.environ, {'RF_EMBEDDING_ENDPOINT': 'http://invalid'}):
                 with self.assertRaises(ValueError):
                     stage.prepare_descriptions.function({'database_run_id': 42, 'show': 'show'})
+
+    def test_task_calls_async_job(self) -> None:
+        """Pass the run scope and private DSN to the async description job."""
+        from unittest.mock import AsyncMock
+        with patch('embedding.description_database_job.embed_descriptions', new_callable=AsyncMock) as generate, \
+             patch.object(stage, 'registry_dsn', return_value='private-dsn'):
+            stage.embed_descriptions.function({'database_run_id': 42, 'show': 'show'})
+        generate.assert_awaited_once_with(42, 'show', 'private-dsn')
 
 
 if __name__ == '__main__':

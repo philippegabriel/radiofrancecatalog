@@ -153,4 +153,5 @@ running services do not need to be changed merely to try the local uv commands.
 The Airflow group includes the lightweight `embedding-client` group. It adds the
 Triton gRPC client, not PyTorch or SentenceTransformers. See
 [client setup and published CPU service](embedding-client.md) for a standalone
-smoke test. Pipeline stage migration is a separate increment.
+smoke test. Description embedding uses this client inside Airflow; transcript embedding
+still uses the existing inference container.
