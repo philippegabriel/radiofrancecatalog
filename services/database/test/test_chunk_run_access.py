@@ -2,11 +2,15 @@
 
 from contextlib import closing
 import os
+from pathlib import Path
+import tempfile
 import unittest
 from unittest.mock import patch
 from uuid import uuid4
 
 import psycopg2
+
+from jobs.chunking.test.fixtures import tokenizer_cache
 from psycopg2.extensions import connection as Connection
 
 from chunking.database_job import chunk_episodes
@@ -22,6 +26,12 @@ from radiofrance.libs.radiofrance.shows import ShowSelection
 @unittest.skipUnless('RF_TEST_DATABASE_DSN' in os.environ, 'use bash services/database/test/test-pipeline')
 class ChunkRunTests(unittest.TestCase):
     def setUp(self) -> None:
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        cache = tokenizer_cache(Path(temporary.name))
+        environment = patch.dict(os.environ, {'HF_HUB_CACHE': str(cache)})
+        environment.start()
+        self.addCleanup(environment.stop)
         self.dsn = os.environ['RF_TEST_DATABASE_DSN']
         self.shows = ['test-' + uuid4().hex for _ in range(2)]
         selection: ShowSelection = {'shows': [], 'all_enabled': False, 'new_show_url': [
@@ -82,6 +92,19 @@ class ChunkRunTests(unittest.TestCase):
         with closing(psycopg2.connect(self.dsn)) as connection, connection.cursor() as cursor:
             cursor.execute('SELECT count(*) FROM chunk_set WHERE episode_id=ANY(%s)', (self.episodes,))
             self.assertEqual(cursor.fetchone()[0], 0)
+
+    def test_oversized_segment_does_not_commit_partial_episode(self) -> None:
+        """An overlength segment leaves no completion row or earlier chunks for its episode."""
+        with closing(psycopg2.connect(self.dsn)) as connection, connection, connection.cursor() as cursor:
+            cursor.execute('UPDATE transcript_segment SET text=%s WHERE episode_id=%s AND seq=1',
+                           ('word ' * 385, self.episodes[0]))
+        with self.assertRaisesRegex(ValueError, f'Episode {self.episodes[0]}, segment 1: .*limit 384'):
+            chunk_episodes(self.runs[0], self.shows[0], self.dsn)
+        with closing(psycopg2.connect(self.dsn)) as connection, connection.cursor() as cursor:
+            cursor.execute('SELECT (SELECT count(*) FROM chunk_set WHERE episode_id=%s), '
+                           '(SELECT count(*) FROM semantic_chunk WHERE episode_id=%s)',
+                           (self.episodes[0], self.episodes[0]))
+            self.assertEqual(cursor.fetchone(), (0, 0))
 
     def test_unselected_show_is_rejected(self) -> None:
         """Do not process a show that is not selected for the database run."""

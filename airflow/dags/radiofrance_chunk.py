@@ -3,6 +3,8 @@
 from collections.abc import Mapping
 import os
 
+from docker.types import Mount
+
 from airflow.sdk import DAG, task
 from airflow.providers.docker.operators.docker import DockerOperator
 
@@ -19,14 +21,19 @@ strategy and stores each episode's complete chunk set in PostgreSQL.
 ## Configuration and running
 Trigger `radiofrance_pipeline` with the application database and Docker network
 configured in Compose. Build the chunk image and enable this DAG and its parent.
-The chunk container needs database access but no Radio France or model credentials.
+The chunk container needs database access and the pinned tokenizer in the host
+Hugging Face cache (`RF_HF_HUB_CACHE`, passed by Compose). It mounts the cache
+read-only and loads no weights. `RF_CHUNK_MAX_TOKENS` defaults to 384 at new-run
+creation and is frozen with the tokenizer revision and document prefix in the
+run strategy. The limit includes prefix and special tokens. A single oversized
+segment fails with its episode and original segment index; no truncation occurs.
 
 ## Recovery
 Each chunk set is committed in one transaction. A failed task leaves the current
 episode incomplete while earlier committed episodes remain available. Start a
 new pipeline run to continue; previously committed sets are skipped. Automatic
-retries are disabled. The embedding stages have not yet been migrated, so the
-full pipeline remains in transition.
+retries are disabled. Existing character-based sets are retained under their
+original strategy; token-bounded sets use a new strategy identity.
 """,
     schedule=None, catchup=False, max_active_runs=1,
     default_args={'retries': 0}, tags=['radiofrance', 'chunking'],
@@ -54,13 +61,19 @@ full pipeline remains in transition.
                  '--show', "{{ params.get('show') or '' }}"],
         environment={'PGHOST': os.environ.get('RF_DATABASE_HOST', 'postgres'),
                      'PGPORT': os.environ.get('RF_DATABASE_PORT', '5432'),
-                     'PGDATABASE': 'radiofrance', 'PGUSER': 'radiofrance'},
+                     'PGDATABASE': 'radiofrance', 'PGUSER': 'radiofrance',
+                     'HF_HUB_CACHE': '/models'},
         private_environment={'PGPASSWORD': os.environ.get('RF_DATABASE_PASSWORD', '')},
         user=f"{os.environ.get('RF_UID', '1000')}:{os.environ.get('RF_GID', '1000')}",
+        mounts=[Mount(source=os.environ.get('RF_HF_HUB_CACHE') or
+                      os.path.expanduser('~/.cache/huggingface/hub'),
+                      target='/models', type='bind', read_only=True)],
         mount_tmp_dir=False, network_mode=os.environ.get('RF_DOCKER_NETWORK', 'radiofrance_default'),
         mem_limit='1g', auto_remove='force', do_xcom_push=False,
         doc_md='Read selected transcripts from PostgreSQL and commit one complete '
                'chunk set per episode. Use the private database password; do not '
-               'use filesystem artifacts or write credentials to task outputs.',
+               'use intermediate filesystem artifacts or write credentials to task outputs. '
+               'Read the pinned tokenizer from the read-only cache; bound every formatted '
+               'chunk and final merge by the run token ceiling, preserving whole segments.',
     )
     _ = ready >> chunk

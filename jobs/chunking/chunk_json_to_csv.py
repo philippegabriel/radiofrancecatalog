@@ -1,15 +1,13 @@
 #!/usr/bin/env python3
 
+from collections.abc import Callable
 import csv
 import sys
 from pathlib import Path
 from typing import TextIO
 from radiofrance.libs.radiofrance.types import Chunk, TranscriptSegment
 from radiofrance.libs.artifacts.transcripts import read_segments
-
-
-TARGET_SIZE = 1000
-MIN_SIZE = 300
+from chunking.strategy import MAX_TOKENS, MIN_SIZE, TARGET_SIZE
 
 
 def chunk_text(chunk: Chunk) -> str:
@@ -19,7 +17,17 @@ def chunk_text(chunk: Chunk) -> str:
     )
 
 
-def make_chunks(segments: list[TranscriptSegment]) -> list[Chunk]:
+def make_chunks(segments: list[TranscriptSegment], *, count_tokens: Callable[[str], int] | None = None,
+                max_tokens: int = MAX_TOKENS, episode_id: int | str = 'unknown') -> list[Chunk]:
+    """Group whole segments, applying an exact token ceiling before appending each one.
+
+    Database stages must supply a formatted-document token counter. The retained
+    legacy CSV command omits it and continues to identify its output as the old
+    segment-characters strategy. Segment indices and timestamps are unchanged.
+    An oversized individual segment fails before any episode result is returned.
+    """
+    if max_tokens < 1:
+        raise ValueError('Chunk token ceiling must be positive')
     chunks: list[Chunk] = []
     chunk: Chunk = []
     chunk_size = 0
@@ -29,6 +37,16 @@ def make_chunks(segments: list[TranscriptSegment]) -> list[Chunk]:
 
         if not text:
             continue
+
+        if count_tokens is not None:
+            segment_tokens = count_tokens(text)
+            if segment_tokens > max_tokens:
+                raise ValueError(f'Episode {episode_id}, segment {seq}: {segment_tokens} tokens '
+                                 f'exceeds chunk limit {max_tokens} (prefix and special tokens included)')
+            if chunk and count_tokens(chunk_text(chunk) + ' ' + text) > max_tokens:
+                chunks.append(chunk)
+                chunk = []
+                chunk_size = 0
 
         chunk.append((seq, segment))
         chunk_size += len(text) + 1
@@ -47,7 +65,8 @@ def make_chunks(segments: list[TranscriptSegment]) -> list[Chunk]:
     if len(chunks) >= 2:
         final_text = chunk_text(chunks[-1])
 
-        if len(final_text) < MIN_SIZE:
+        combined = chunk_text(chunks[-2]) + ' ' + final_text
+        if len(final_text) < MIN_SIZE and (count_tokens is None or count_tokens(combined) <= max_tokens):
             chunks[-2].extend(chunks[-1])
             chunks.pop()
 

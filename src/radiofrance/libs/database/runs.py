@@ -5,10 +5,12 @@ from datetime import date
 from importlib.resources import files
 import json
 import logging
+import os
 from typing import TypedDict
 
 import psycopg2
 
+from chunking.strategy import MAX_TOKENS, token_chunk_strategy
 from radiofrance.libs.radiofrance.embedding_config import load_embedding_config
 from radiofrance.libs.radiofrance.shows import Show, ShowSelection
 from radiofrance.libs.database.shows import resolve_shows_in_transaction
@@ -40,9 +42,6 @@ def create_or_get_run(dsn: str, airflow_run_id: str, selection: ShowSelection,
     end = date.fromisoformat(end_date) if end_date else None
     if start and end and start > end:
         raise ValueError('start date must not be after end date')
-    from chunking.chunk_json_to_csv import MIN_SIZE, TARGET_SIZE
-    strategy = json.dumps({'name': 'segment-characters', 'version': 1,
-                           'target_size': TARGET_SIZE, 'min_size': MIN_SIZE})
     with closing(psycopg2.connect(dsn, connect_timeout=10)) as connection, connection:
         with connection.cursor() as cursor:
             cursor.execute('SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))', (airflow_run_id,))
@@ -58,9 +57,10 @@ def create_or_get_run(dsn: str, airflow_run_id: str, selection: ShowSelection,
                     raise ValueError('Existing run has no selected shows')
                 return {'id': row[0], 'shows': shows}
             shows = resolve_shows_in_transaction(selection, connection)
-            cursor.execute(_sql('register_chunk_strategy'), (strategy,))
-            strategy_id = cursor.fetchone()[0]
             identity = load_embedding_config()
+            strategy = token_chunk_strategy(identity, int(os.environ.get('RF_CHUNK_MAX_TOKENS', str(MAX_TOKENS))))
+            cursor.execute(_sql('register_chunk_strategy'), (json.dumps(strategy),))
+            strategy_id = cursor.fetchone()[0]
             cursor.execute(_sql('register_embedding_model'), (json.dumps(identity),))
             model_id: int = cursor.fetchone()[0]
             cursor.execute(_sql('insert_processing_run'), (airflow_run_id, start, end, strategy_id, model_id))

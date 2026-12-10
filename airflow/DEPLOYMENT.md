@@ -51,6 +51,12 @@ through sudo for this step.
 The embedding model settings are in
 [`src/radiofrance/config/embedding.json`](../src/radiofrance/config/embedding.json).
 Optionally set `RF_EMBEDDING_CONFIG` in `.env` to another absolute host file path.
+Set `RF_CHUNK_MAX_TOKENS` to change the default 384-token chunk ceiling, including
+the document prefix and special tokens. New runs record this setting and the
+pinned tokenizer as a new strategy; existing chunks are retained under their
+original strategy. The chunk container reads the tokenizer from the host
+`RF_HF_HUB_CACHE` through a read-only mount. See
+[token-bounded chunking](../jobs/chunking/README.md) for failure and rebuild details.
 Compose mounts it read-only into Airflow; each new pipeline run records its
 model selection in PostgreSQL before processing begins. File changes affect
 new runs, while retries keep their original model. See the

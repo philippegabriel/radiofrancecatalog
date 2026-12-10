@@ -23,6 +23,10 @@ class ChunkDagTests(unittest.TestCase):
         self.assertIn('PGPASSWORD', operator._private_environment)
         self.assertTrue(dag_module.dag.doc_md)
         self.assertTrue(operator.doc_md)
+        self.assertEqual(operator.environment['HF_HUB_CACHE'], '/models')
+        self.assertEqual(len(operator.mounts), 1)
+        self.assertEqual(operator.mounts[0]['Target'], '/models')
+        self.assertTrue(operator.mounts[0]['ReadOnly'])
 
     def test_preflight(self) -> None:
         """Require the database credentials and an explicit run and show."""

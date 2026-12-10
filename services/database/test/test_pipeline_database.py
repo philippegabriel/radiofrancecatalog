@@ -12,6 +12,8 @@ from unittest.mock import patch
 
 import psycopg2
 
+from jobs.chunking.test.fixtures import tokenizer_cache
+
 from radiofrance.libs.radiofrance.types import Transcript
 
 
@@ -19,6 +21,12 @@ from radiofrance.libs.radiofrance.types import Transcript
 class PipelineDatabaseTests(unittest.TestCase):
     def setUp(self) -> None:
         """Clear only the explicitly configured disposable database."""
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        cache = tokenizer_cache(Path(temporary.name))
+        environment = patch.dict(os.environ, {'HF_HUB_CACHE': str(cache)})
+        environment.start()
+        self.addCleanup(environment.stop)
         self.dsn = os.environ['RF_TEST_DATABASE_DSN']
         with psycopg2.connect(self.dsn) as connection, connection.cursor() as cursor:
             cursor.execute('TRUNCATE import_run, episode_identity, chunk_strategy, embedding_model RESTART IDENTITY CASCADE')

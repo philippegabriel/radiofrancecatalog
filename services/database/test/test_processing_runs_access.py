@@ -43,6 +43,12 @@ class ProcessingRunAccessTests(unittest.TestCase):
             self.assertIsNotNone(strategy)
             self.assertIsNotNone(model)
             self.assertEqual(count, 1)
+            cursor.execute('SELECT configuration FROM chunk_strategy WHERE id=%s', (strategy,))
+            configuration = cursor.fetchone()[0]
+            self.assertEqual(configuration['name'], 'segment-tokens')
+            self.assertEqual(configuration['max_tokens'], 384)
+            self.assertTrue(configuration['special_tokens'])
+            self.assertEqual(configuration['tokenizer_revision'], load_embedding_config()['revision'])
 
     def test_registration_rolls_back_on_invalid_selection(self) -> None:
         slug = 'test-' + uuid4().hex
@@ -67,7 +73,8 @@ class ProcessingRunAccessTests(unittest.TestCase):
             with patch.dict(os.environ, {'RF_EMBEDDING_CONFIG': str(path)}):
                 first = create_or_get_run(self.dsn, self.airflow_id, selection, None, None)
                 path.unlink()
-                retry = create_or_get_run(self.dsn, self.airflow_id, selection, None, None)
+                with patch.dict(os.environ, {'RF_CHUNK_MAX_TOKENS': 'invalid'}):
+                    retry = create_or_get_run(self.dsn, self.airflow_id, selection, None, None)
         self.assertEqual(first, retry)
         with closing(psycopg2.connect(self.dsn)) as connection, connection.cursor() as cursor:
             cursor.execute('SELECT m.configuration FROM runs r JOIN embedding_model m ON m.id=r.model_id WHERE r.id=%s', (first['id'],))

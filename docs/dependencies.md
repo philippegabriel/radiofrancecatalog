@@ -36,8 +36,9 @@ No database migration, model download or corpus conversion is involved.
 | `dev` | Pyright; installed by default |
 | `database` | PostgreSQL loading and catalogue export |
 | `download` | Database access and Radio France HTTP acquisition |
+| `chunking` | Database access and standalone token counting, without model inference libraries |
 | `airflow` | Airflow, required providers and their constrained dependency closure |
-| `test` | Airflow and download dependencies for deterministic pipeline tests |
+| `test` | Airflow, download and chunking dependencies for deterministic pipeline tests |
 | `model-download` | Hugging Face CLI, without PyTorch or model inference libraries |
 | `embedding-client` | Asynchronous Triton gRPC client and NumPy, without inference libraries |
 | `embedding` | SentenceTransformers and CPU-only PyTorch |
@@ -120,9 +121,9 @@ its existing model, formatting and normalization behaviour.
 ## Containers and CI
 
 Each CPU image copies the pinned uv binary, `pyproject.toml` and `uv.lock`, then
-uses `uv sync --locked --no-default-groups --group GROUP --no-editable`. Chunking
-needs no dependency group. The image's Python command uses the resulting virtual
-environment directly; uv is not required to synchronize anything at task startup.
+uses `uv sync --locked --no-default-groups --group GROUP --no-editable`. The chunk
+image uses the `chunking` group for PostgreSQL and the standalone tokenizer. The
+image's Python command uses the resulting virtual environment directly; uv is not required to synchronize anything at task startup.
 Pipeline inference uses the configured Triton endpoint; no model is loaded in
 Airflow or the transient stage containers.
 

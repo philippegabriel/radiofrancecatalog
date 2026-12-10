@@ -1,19 +1,52 @@
 # Database-backed chunking stage
 
-The `radiofrance_chunk` DAG now invokes `python -m chunking.database_job` in the
-chunking container with a database run ID and show. The job selects unchecked
-chunk sets for the run's recorded strategy, reads transcript segments from
-PostgreSQL and commits each episode's complete chunk set atomically. It rejects
-a strategy that does not match the code and transcripts with inconsistent
-segment counts or ordering.
+The `radiofrance_chunk` DAG invokes `python -m chunking.database_job` in the
+chunking container with a database run ID and show. It reads selected transcripts
+from PostgreSQL and commits each episode's complete chunk set atomically.
 
-Database connection settings use the standard libpq environment variables. The
-container runs on the Compose network and requires the application database
-credentials. Rebuild the chunk image and recreate Airflow to pick up the change.
-The pipeline remains in transition until the embedding stages are migrated.
+## Token-bounded whole-segment chunks
 
-On failure, start a new pipeline run: committed chunk sets are reused and the
-interrupted episode is processed again.
+The new `segment-tokens` version 1 strategy retains the 1,000-character target
+and 300-character small-tail threshold, with a hard ceiling of **384 tokens**.
+Before adding a segment, the chunker tokenizes the entire candidate text,
+including the embedding model's document prefix and special tokens. If it would
+exceed the ceiling, a new chunk starts. A small final chunk is merged only when
+the combined input fits. Original segment indices, speakers and timestamps are
+preserved; segments are never split and inputs are never silently truncated.
+
+A single segment exceeding the ceiling fails with the episode ID, original
+zero-based segment index and actual token count. No chunks or completion record
+are committed for that episode. Previously completed episodes remain committed.
+Start a new pipeline run after resolving a failure; automatic retries are disabled.
+
+Set `RF_CHUNK_MAX_TOKENS` in `.env` before creating a new run to change the ceiling.
+It must be positive and no larger than the embedding model's configured limit;
+choose a ceiling supported by the deployed server. The run's strategy records
+the ceiling, character thresholds, tokenizer model and pinned revision, document
+prefix and inclusion of special tokens. Retrying an existing run uses these
+frozen settings. A changed ceiling, revision or prefix creates a separate strategy;
+existing character-based chunk sets and their embeddings are never relabelled.
+**A new strategy requires new chunks and transcript embeddings when a run is
+started for those episodes.** This change does not migrate or process existing data.
+
+## Dependencies and deployment
+
+The lightweight `chunking` uv group adds the standalone Rust `tokenizers` library.
+No PyTorch, Transformers, SentenceTransformers or model weights are loaded.
+The exact `tokenizer.json` must already exist in the Hugging Face cache, normally
+populated when preparing the embedding server. There is no download fallback.
+Compose passes the host cache location (`RF_HF_HUB_CACHE`, defaulting to
+`~/.cache/huggingface/hub`) to Airflow; the chunk task mounts it at `/models`
+read-only. It also requires the usual libpq database credentials and Docker network.
+
+After changing this code, rebuild the chunk image and Airflow image and recreate
+Airflow to apply its environment settings:
+
+```bash
+docker build -f jobs/chunking/Dockerfile -t radiofrance-chunk:dev .
+docker compose build airflow
+docker compose up -d --wait airflow
+```
 
 ## Previous file-based chunking job
 
@@ -22,9 +55,8 @@ Airflow DAG uses the database-backed command above.
 
 # Chunking
 
-The full `radiofrance_pipeline` DAG runs this stage automatically. For recovery,
-trigger `radiofrance_chunk` with `download_run` set to `<UTC timestamp>/download`.
-See [storage and setup](../../docs/storage.md) for directories and rebuild commands.
+This retained command uses the original character-only strategy and CSV cache.
+It is separate from the database pipeline and does not apply the new token ceiling.
 
 Only transcripts listed by the selected download manifest are processed. The
 segment-character strategy targets 1,000 characters with a 300-character minimum.

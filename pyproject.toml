@@ -23,6 +23,7 @@ rf-catalogue = "catalogue.job:main"
 [dependency-groups]
 database = ["psycopg2-binary==2.9.13", "numpy==2.5.3"]
 download = [{include-group = "database"}, "requests==2.34.2"]
+chunking = [{include-group = "database"}, "tokenizers==0.23.3"]
 embedding-client = ["tritonclient[grpc]==2.74.0", "numpy==2.5.3"]
 # Airflow's official constraints applied to its dependency closure, rather than
 # globally to MCP and model environments. These pins install no optional providers.
@@ -182,7 +183,7 @@ mcp-test = [
 ]
 mcp = [{include-group = "mcp-test"}, {include-group = "embedding"}]
 dev = ["pyright==1.1.414"]
-test = [{include-group = "airflow"}, {include-group = "download"}]
+test = [{include-group = "airflow"}, {include-group = "download"}, {include-group = "chunking"}]
 
 [tool.setuptools]
 packages = ["radiofrance", "radiofrance.libs", "radiofrance.libs.database", "radiofrance.libs.radiofrance", "radiofrance.libs.artifacts", "radiofrance.libs.embedding_client", "radiofrance.libs.embedding_model", "radiofrance.sql", "download", "chunking", "embedding", "catalogue"]
