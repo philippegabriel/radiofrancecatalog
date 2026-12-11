@@ -46,7 +46,10 @@ class ProcessingRunAccessTests(unittest.TestCase):
             cursor.execute('SELECT configuration FROM chunk_strategy WHERE id=%s', (strategy,))
             configuration = cursor.fetchone()[0]
             self.assertEqual(configuration['name'], 'segment-tokens')
-            self.assertEqual(configuration['max_tokens'], 384)
+            self.assertEqual(configuration['max_tokens'], 512)
+            self.assertEqual(configuration['version'], 2)
+            self.assertNotIn('target_size', configuration)
+            self.assertEqual(configuration['oversized_segment'], 'truncate-word-boundary')
             self.assertTrue(configuration['special_tokens'])
             self.assertEqual(configuration['tokenizer_revision'], load_embedding_config()['revision'])
 

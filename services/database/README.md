@@ -169,3 +169,71 @@ tables. Its helper function uses one statement snapshot for consistent counts.
 New database volumes install this through `services/database/init/40-inventory.sql`.
 For an existing database, apply that file with psql as the application owner
 (`radiofrance`) or an administrator. It is repeatable and does not change data.
+
+## Segment token counts
+
+`transcript_segment_token_count` stores standalone token lengths, keyed by
+`(episode_id, seq, model_id)`. The model foreign key identifies the frozen
+`embedding_model.configuration`, including tokenizer revision and document prefix.
+`token_count` measures `document_prefix + segment.text.strip()` with special tokens
+included, and padding/truncation disabled. It is independent of the chunk ceiling.
+Whole chunk lengths must still be tokenized as combined text; adding standalone
+segment counts would repeat prefixes/special tokens and ignore boundary effects.
+
+Fresh databases create this table automatically. For an existing volume, apply
+this additive migration; no transcripts or existing vectors are changed:
+
+```bash
+docker compose exec -T postgres psql -X -U airflow -d radiofrance \
+  -v ON_ERROR_STOP=1 < services/database/init/60-segment-token-counts.sql
+```
+
+The one-off audit and importer are under `docs/performance/`:
+
+```bash
+TOKENIZERS_PARALLELISM=true RAYON_NUM_THREADS=4 \
+  uv run --locked --group test python docs/performance/audit_segment_tokens.py \
+  --output docs/performance/segment-token-audit-2026-12-10.json \
+  --counts-output data/audits/segment-token-counts-2026-12-10.csv
+uv run --locked --group test python docs/performance/import_segment_token_counts.py \
+  docs/performance/segment-token-audit-2026-12-10.json
+```
+
+The audit reads a consistent, read-only snapshot of **every** segment, including
+short segments, and retains counts without exporting transcript text. The temporary
+CSV contains identifiers and counts only. The importer checks model identity,
+foreign keys, total count, maximum and over-limit count before committing atomically.
+It refuses to overwrite existing counts for the model. The chunking stage automatically stores counts for every original segment when
+creating an episode's chunk set, in the same transaction. It uses the run's frozen
+model configuration and counts full text even for oversized or blank segments.
+Reused complete chunk sets are not backfilled; use the audit for historical gaps.
+A missing row means unmeasured, not zero tokens.
+
+For example, to inspect long segments and the model identity used:
+
+```sql
+SELECT t.episode_id, t.seq, t.token_count,
+       m.configuration->>'model_id' AS model,
+       m.configuration->>'revision' AS revision
+FROM transcript_segment_token_count t
+JOIN embedding_model m ON m.id = t.model_id
+ORDER BY t.token_count DESC
+LIMIT 20;
+```
+
+## One chunk set per episode
+
+`chunk_set.episode_id` is unique. The strategy ID records how that episode’s chunks
+were produced; a new run strategy only applies to episodes without chunks.
+Embeddings always reference those original boundaries. Multiple chunk sets for
+one episode are invalid data and are not resolved by application preference rules.
+
+Fresh database initialization includes this constraint. After restoring a clean
+backup into an existing database, apply the constraint with:
+
+```bash
+docker compose exec -T postgres psql -X -U airflow -d radiofrance \
+  -v ON_ERROR_STOP=1 < services/database/migrate_single_chunk_set.sql
+```
+
+This migration only adds the constraint; it does not delete or consolidate data.

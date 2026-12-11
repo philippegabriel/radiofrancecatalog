@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 from chunking.chunk_json_to_csv import chunk_text, make_chunks
 from chunking.strategy import TokenChunkStrategy, token_chunk_strategy, validate_token_strategy
-from chunking.tokenizer import document_token_counter
+from radiofrance.libs.embedding_model.tokenizer import document_token_counter, truncate_document
 from jobs.chunking.test.fixtures import tokenizer_cache
 from radiofrance.libs.radiofrance.embedding_config import load_embedding_config
 from radiofrance.libs.radiofrance.types import TranscriptSegment
@@ -54,14 +54,40 @@ class TokenChunksTests(unittest.TestCase):
             make_chunks([segment('ok'), segment('un deux trois quatre cinq six')],
                         count_tokens=self.count, max_tokens=13, episode_id=42)
 
-    def test_small_tail_merge_is_bounded(self) -> None:
-        """Retain the small-tail merge only when the actual combined input fits."""
+    def test_greedy_token_capacity_controls_tail(self) -> None:
+        """Retain a short tail only when adding it would exceed the token capacity."""
         segments = [segment('long ' * 201), segment('tail', 1)]
         fitting = make_chunks(segments, count_tokens=self.count, max_tokens=210)
         blocked = make_chunks(segments, count_tokens=self.count, max_tokens=209)
         self.assertEqual(len(fitting), 1)
         self.assertEqual(len(blocked), 2)
         self.assertEqual(self.count(chunk_text(fitting[0])), 210)
+
+    def test_token_grouping_has_no_character_target(self) -> None:
+        """Continue past a thousand characters until the exact token ceiling is full."""
+        segments = [segment('a' * 1500), segment('b' * 1500, 1)]
+        chunks = make_chunks(segments, count_tokens=self.count, max_tokens=12)
+        self.assertEqual(len(chunks), 1)
+        self.assertGreater(len(chunk_text(chunks[0])), 3000)
+
+    def test_oversized_singleton_preserves_bounds_and_does_not_absorb_neighbors(self) -> None:
+        """Keep the original singleton for request-time truncation without changing its source."""
+        segments = [segment('before'), segment('word ' * 10, 1), segment('after', 2)]
+        chunks = make_chunks(segments, count_tokens=self.count, max_tokens=12, oversized_policy='singleton')
+        self.assertEqual([[seq for seq, _ in chunk] for chunk in chunks], [[0], [1], [2]])
+        self.assertEqual(chunks[1][0][1], segments[1])
+        truncated = truncate_document(segments[1]['text'], 12, self.count)
+        self.assertEqual(self.count(truncated), 12)
+        self.assertTrue(segments[1]['text'].startswith(truncated))
+        self.assertLess(len(truncated), len(segments[1]['text'].strip()))
+
+    def test_truncation_keeps_words_and_supports_unicode_character_fallback(self) -> None:
+        """Prefer a word boundary and never cut bytes or allow silent overflow."""
+        count = lambda text: len(text) + 2
+        self.assertEqual(truncate_document('bonjour monde entier', 16, count), 'bonjour monde')
+        self.assertEqual(truncate_document('étéétéété', 6, count), 'étéé')
+        with self.assertRaisesRegex(ValueError, 'No nonempty'):
+            truncate_document('bonjour', 2, count)
 
     def test_missing_pinned_tokenizer_fails_offline(self) -> None:
         """Never substitute another revision or fetch from the network."""

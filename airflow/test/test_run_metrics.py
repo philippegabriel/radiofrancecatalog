@@ -102,7 +102,7 @@ class RunMetricsTests(unittest.TestCase):
         run = 'manual__test'
         ti = MagicMock()
         ti.xcom_pull.return_value = None
-        ti.get_task_states.return_value = {run: {'process_shows_0': 'deferred', 'catalogue': None}}
+        ti.get_task_states.return_value = {run: {'prepare_shows_0': 'success', 'select_embedding_shows': 'success', 'embed_shows_0': 'deferred', 'catalogue': None}}
         requests: list[parent.ShowRequest] = [{'trigger_run_id': 'child', 'conf': {'show': 'test-show',
             'show_url': 'https://example.org', 'database_run_id': 42, 'from_date': '2026-10-01', 'to_date': '2026-10-31'}}]
         metrics: ShowMetrics = {**default_metrics(), 'model_known': True, 'episodes': 1, 'transcripts': 1, 'chunks': 2, 'embeddings': 0,
@@ -118,15 +118,38 @@ class RunMetricsTests(unittest.TestCase):
             self.assertIn('Embedding server (Triton gRPC):', output.getvalue())
             self.assertIn('Rates below measure committed database results', output.getvalue())
             read.assert_called_with('test-dsn', 42, 'test-show')
-            ti.get_task_states.return_value = {run: {'process_shows_0': 'failed', 'catalogue': 'upstream_failed'}}
+            ti.get_task_states.return_value = {run: {'prepare_shows_0': 'failed', 'select_embedding_shows': 'success', 'embed_shows': 'skipped', 'catalogue': 'upstream_failed'}}
             self.assertTrue(parent.monitor_run(requests, run).is_done)
             self.assertIn('failed', output.getvalue())
             self.assertIn('Final metrics', output.getvalue())
 
+    def test_monitor_logs_underlying_stage_failure_and_returns_it(self) -> None:
+        """Expose the root error in the parent log and completion XCom."""
+        ti = MagicMock()
+        child = 'prepare__run__test-show'
+        ti.get_task_states.side_effect = lambda **kwargs: {kwargs['run_ids'][0]: (
+            {'chunk': 'failed', 'download': 'success'} if kwargs['dag_id'] == 'prepare_episodes' else
+            {'prepare_shows_0': 'failed', 'select_embedding_shows': 'success',
+             'embed_shows': 'skipped', 'catalogue': 'upstream_failed'})}
+        requests: list[parent.ShowRequest] = [{'trigger_run_id': child, 'conf': {
+            'show': 'test-show', 'show_url': 'https://example.org', 'database_run_id': 42}}]
+        failure = '  FAILED: chunk\n    ValueError: Episode 218, segment 480: 443 tokens exceeds chunk limit 384'
+        with patch.object(parent, 'get_current_context', return_value={'ti': ti}), \
+             patch.object(parent, 'show_metrics', return_value=default_metrics()), \
+             patch.object(parent, 'registry_dsn', return_value='test-dsn'), \
+             patch.object(parent, 'failed_stage_messages', return_value={'chunk': failure}), \
+             patch.object(parent.Variable, 'get', return_value={}), patch.object(parent.Variable, 'set'), \
+             patch.object(parent.Variable, 'delete'), redirect_stdout(StringIO()) as output:
+            result = parent.monitor_run(requests, 'run')
+            self.assertTrue(result.is_done)
+            self.assertIn('[test-show]\n' + failure, output.getvalue())
+            assert result.xcom_value is not None
+            self.assertIn('failure:test-show:prepare:chunk', result.xcom_value['failures'])
+
     def test_monitor_preserves_samples_across_reschedules(self) -> None:
         """Compute throughput from persisted samples and remove state on completion."""
         ti = MagicMock()
-        ti.get_task_states.return_value = {'run': {'process_shows_0': 'deferred', 'catalogue': None}}
+        ti.get_task_states.return_value = {'run': {'prepare_shows_0': 'success', 'select_embedding_shows': 'success', 'embed_shows_0': 'deferred', 'catalogue': None}}
         requests: list[parent.ShowRequest] = [{'trigger_run_id': 'child', 'conf': {'show': 'test-show',
             'show_url': 'https://example.org', 'database_run_id': 42}}]
         first: ShowMetrics = {**default_metrics(), 'model_known': True, 'episodes': 1, 'transcripts': 1, 'chunks': 20, 'embeddings': 0,
@@ -155,9 +178,29 @@ class RunMetricsTests(unittest.TestCase):
             self.assertEqual(output.getvalue().count('Selected shows (1):\n  test-show'), 1)
             self.assertEqual(output.getvalue().count('Embedding server (Triton gRPC): 192.168.0.57:8001'), 1)
             self.assertIn('Concurrent requests: 4   Texts per request: 2', output.getvalue())
-            ti.get_task_states.return_value = {'run': {'process_shows_0': 'success', 'catalogue': 'success'}}
+            ti.get_task_states.return_value = {'run': {'prepare_shows_0': 'success', 'select_embedding_shows': 'success', 'embed_shows_0': 'success', 'catalogue': 'success'}}
             self.assertTrue(parent.monitor_run(requests, 'run').is_done)
             delete.assert_called_once_with('radiofrance_monitor_42')
+
+    def test_monitor_waits_for_embeddings_after_another_show_failed_preparation(self) -> None:
+        """Do not finish early when catalogue is already blocked by a different show."""
+        ti = MagicMock()
+        ti.get_task_states.return_value = {'run': {'prepare_shows_0': 'failed',
+            'prepare_shows_1': 'success', 'select_embedding_shows': 'success',
+            'embed_shows_0': 'deferred', 'catalogue': 'upstream_failed'}}
+        requests: list[parent.ShowRequest] = [{'trigger_run_id': f'prepare__run__{show}',
+            'conf': {'show': show, 'show_url': 'https://example.org', 'database_run_id': 42}}
+            for show in ('one', 'two')]
+        with patch.object(parent, 'get_current_context', return_value={'ti': ti}), \
+             patch.object(parent, 'show_metrics', side_effect=lambda *args: default_metrics()), \
+             patch.object(parent, 'registry_dsn', return_value='test-dsn'), \
+             patch.object(parent.Variable, 'get', return_value={}), patch.object(parent.Variable, 'set'), \
+             patch.object(parent.Variable, 'delete') as delete, redirect_stdout(StringIO()):
+            self.assertFalse(parent.monitor_run(requests, 'run').is_done)
+            delete.assert_not_called()
+            ti.get_task_states.return_value['run']['embed_shows_0'] = 'success'
+            self.assertTrue(parent.monitor_run(requests, 'run').is_done)
+            delete.assert_called_once()
 
     def test_monitor_has_no_deadline(self) -> None:
         """Do not time out even after a long running episode."""

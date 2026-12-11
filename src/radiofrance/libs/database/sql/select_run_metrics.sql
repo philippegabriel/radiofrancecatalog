@@ -1,17 +1,20 @@
 WITH selected AS (
  SELECT e.episode_id, e.title, e.description, t.segment_count, cs.chunk_count,
-        r.id AS run_id, r.model_id, r.strategy_id, m.configuration AS model_configuration,
+        r.id AS run_id, r.model_id, cs.strategy_id, m.configuration AS model_configuration,
         e.created_run_id AS episode_run_id, t.checked_run_id, cs.created_run_id AS chunk_run_id,
         estimate.chunk_count AS estimated_chunks
  FROM runs r JOIN run_episodes re ON re.run_id=r.id
  JOIN episodes e ON e.episode_id=re.episode_id JOIN shows s ON s.id=e.show_id
  LEFT JOIN transcript t ON t.episode_id=e.episode_id
- LEFT JOIN chunk_set cs ON cs.episode_id=e.episode_id AND cs.strategy_id=r.strategy_id
+ LEFT JOIN chunk_set cs ON cs.episode_id=e.episode_id
  LEFT JOIN embedding_model m ON m.id=r.model_id
  LEFT JOIN chunk_strategy strategy ON strategy.id=r.strategy_id
  LEFT JOIN LATERAL (
    SELECT GREATEST(1, ceil(sum(length(btrim(ts.text)) + 1)::numeric /
-          NULLIF((strategy.configuration->>'target_size')::integer, 0)))::bigint AS chunk_count
+          NULLIF(CASE WHEN strategy.configuration->>'version'='2'
+            AND strategy.configuration->>'name'='segment-tokens'
+          THEN (strategy.configuration->>'max_tokens')::integer * 3
+          ELSE (strategy.configuration->>'target_size')::integer END, 0)))::bigint AS chunk_count
    FROM transcript_segment ts
    WHERE cs.episode_id IS NULL AND t.segment_count>0 AND ts.episode_id=e.episode_id
      AND btrim(ts.text)<>''

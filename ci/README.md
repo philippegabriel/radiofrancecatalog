@@ -5,7 +5,7 @@ and pull request, with an optional manual trigger. It has two independent jobs:
 
 | Job | Checks |
 | --- | --- |
-| Analysis | Pyright, Compose configuration, shell syntax and imports of all eight maintained DAGs |
+| Analysis | Pyright, Compose configuration, shell syntax and imports of all nine maintained DAGs |
 | Tests | Download/chunk/embedding job tests, database tests and Airflow tests |
 
 Both jobs use Python 3.14 on Ubuntu 24.04. GitHub actions are pinned to release
@@ -129,7 +129,9 @@ fixed episode IDs in the show page. The generated site is included in the upload
 diagnostics under `catalogue/`.
 
 Integration explicitly selects the fixed fixture show in the parent trigger form
-and enables the single-show coordinator as well as all five stages. Fresh database
+and enables both per-show coordinators as well as all five stages. The driver saves
+parent task timestamps and checks that every preparation completes before any
+embedding coordinator starts, including on the reuse run. Fresh database
 initialization includes the `shows` registry. Local database tests cover URL
 validation, registration idempotence, enabled selection, transaction rollback and
 acquisition/loading for a show absent from the former hard-coded list.

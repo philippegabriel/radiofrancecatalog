@@ -15,21 +15,24 @@ with DAG(
     doc_md="""
 ## Purpose and flow
 The parent pipeline supplies the database run ID and show. This DAG runs the
-chunking container, which selects non-empty transcripts missing the run's chunking
-strategy and stores each episode's complete chunk set in PostgreSQL.
+chunking container, which selects non-empty transcripts without any complete chunk
+set and stores new sets using the run's strategy. Existing boundaries and vectors
+are reused regardless of a strategy change.
 
 ## Configuration and running
 Trigger `radiofrance_pipeline` with the application database and Docker network
 configured in Compose. Build the chunk image and enable this DAG and its parent.
 The chunk container needs database access and the pinned tokenizer in the host
 Hugging Face cache (`RF_HF_HUB_CACHE`, passed by Compose). It mounts the cache
-read-only and loads no weights. `RF_CHUNK_MAX_TOKENS` defaults to 384 at new-run
+read-only and loads no weights. `RF_CHUNK_MAX_TOKENS` defaults to 512 at new-run
 creation and is frozen with the tokenizer revision and document prefix in the
 run strategy. The limit includes prefix and special tokens. A single oversized
-segment fails with its episode and original segment index; no truncation occurs.
+segment is isolated as a singleton. The embedding task truncates its request
+input to the token ceiling and logs a warning; original transcript text is retained.
 
 ## Recovery
-Each chunk set is committed in one transaction. A failed task leaves the current
+Each chunk set and the original segments’ standalone token counts are committed
+in one transaction, using the run’s frozen model configuration. A failed task leaves the current
 episode incomplete while earlier committed episodes remain available. Start a
 new pipeline run to continue; previously committed sets are skipped. Automatic
 retries are disabled. Existing character-based sets are retained under their

@@ -1,0 +1,2530 @@
+{
+  "snapshot_started_at": "2026-12-10T17:46:46.388614+00:00",
+  "completed_at": "2026-12-10T17:49:03.356022+00:00",
+  "elapsed_seconds": 136.96743694999896,
+  "model": {
+    "model_id": "google/embeddinggemma-2",
+    "revision": "914f7f89142e33e77833254d9c9b90c3cef7303b",
+    "precision": "float32",
+    "dimensions": 256,
+    "normalized": true,
+    "document_prefix": "title: none | text: ",
+    "query_prefix": "task: search result | query: ",
+    "max_tokens": 8192
+  },
+  "database_model_id": 51,
+  "limits": [
+    384,
+    512
+  ],
+  "character_limit": null,
+  "minimum_tail_size": null,
+  "source_tokens_definition": "Whole transcript text, joined by spaces, without document prefix or special tokens.",
+  "padding_definition": "100 * sum(limit - exact formatted input tokens) / sum(limit), including transcript tails.",
+  "oversized_policy": "Whitespace split, character fallback; original sequence retained; proportional character-based fragment timing.",
+  "source_tokens": {
+    "representative": 2002622,
+    "oversized_stress": 1014224
+  },
+  "show_counts": {
+    "representative": {
+      "affaires-sensibles": 24,
+      "concordance-des-temps": 24,
+      "le-cours-de-l-histoire": 24,
+      "les-nuits-de-france-culture": 24,
+      "les-pieds-sur-terre": 23,
+      "lsd-la-serie-documentaire": 23,
+      "mecaniques-du-journalisme": 23,
+      "repliques": 23
+    },
+    "oversized_stress": {
+      "affaires-sensibles": 2,
+      "les-nuits-de-france-culture": 59,
+      "les-pieds-sur-terre": 7,
+      "lsd-la-serie-documentaire": 1,
+      "concordance-des-temps": 1
+    }
+  },
+  "selected_episodes": [
+    {
+      "episode_id": 3373,
+      "show": "affaires-sensibles",
+      "segment_count": 435,
+      "length_quartile": 1,
+      "source_tokens": 11906,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 93248,
+      "show": "concordance-des-temps",
+      "segment_count": 369,
+      "length_quartile": 1,
+      "source_tokens": 15321,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 4612,
+      "show": "le-cours-de-l-histoire",
+      "segment_count": 307,
+      "length_quartile": 1,
+      "source_tokens": 13529,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 20074,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 127,
+      "length_quartile": 1,
+      "source_tokens": 4278,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 34761,
+      "show": "les-pieds-sur-terre",
+      "segment_count": 132,
+      "length_quartile": 1,
+      "source_tokens": 6421,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 35797,
+      "show": "lsd-la-serie-documentaire",
+      "segment_count": 304,
+      "length_quartile": 1,
+      "source_tokens": 11395,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 38062,
+      "show": "mecaniques-du-journalisme",
+      "segment_count": 75,
+      "length_quartile": 1,
+      "source_tokens": 3012,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 92618,
+      "show": "repliques",
+      "segment_count": 280,
+      "length_quartile": 1,
+      "source_tokens": 10521,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 1970,
+      "show": "affaires-sensibles",
+      "segment_count": 484,
+      "length_quartile": 2,
+      "source_tokens": 11520,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 94197,
+      "show": "concordance-des-temps",
+      "segment_count": 385,
+      "length_quartile": 2,
+      "source_tokens": 16374,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 3509,
+      "show": "le-cours-de-l-histoire",
+      "segment_count": 480,
+      "length_quartile": 2,
+      "source_tokens": 11645,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 18829,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 234,
+      "length_quartile": 2,
+      "source_tokens": 5583,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 34079,
+      "show": "les-pieds-sur-terre",
+      "segment_count": 238,
+      "length_quartile": 2,
+      "source_tokens": 6083,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 36492,
+      "show": "lsd-la-serie-documentaire",
+      "segment_count": 424,
+      "length_quartile": 2,
+      "source_tokens": 12417,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 38005,
+      "show": "mecaniques-du-journalisme",
+      "segment_count": 121,
+      "length_quartile": 2,
+      "source_tokens": 3843,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 93053,
+      "show": "repliques",
+      "segment_count": 392,
+      "length_quartile": 2,
+      "source_tokens": 11409,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 363,
+      "show": "affaires-sensibles",
+      "segment_count": 547,
+      "length_quartile": 3,
+      "source_tokens": 13192,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 93861,
+      "show": "concordance-des-temps",
+      "segment_count": 531,
+      "length_quartile": 3,
+      "source_tokens": 13894,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 4897,
+      "show": "le-cours-de-l-histoire",
+      "segment_count": 517,
+      "length_quartile": 3,
+      "source_tokens": 12612,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 25593,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 408,
+      "length_quartile": 3,
+      "source_tokens": 12840,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 33363,
+      "show": "les-pieds-sur-terre",
+      "segment_count": 294,
+      "length_quartile": 3,
+      "source_tokens": 7185,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 35837,
+      "show": "lsd-la-serie-documentaire",
+      "segment_count": 523,
+      "length_quartile": 3,
+      "source_tokens": 11737,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 38012,
+      "show": "mecaniques-du-journalisme",
+      "segment_count": 170,
+      "length_quartile": 3,
+      "source_tokens": 3652,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 93022,
+      "show": "repliques",
+      "segment_count": 454,
+      "length_quartile": 3,
+      "source_tokens": 12926,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 610,
+      "show": "affaires-sensibles",
+      "segment_count": 571,
+      "length_quartile": 4,
+      "source_tokens": 13055,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 93387,
+      "show": "concordance-des-temps",
+      "segment_count": 576,
+      "length_quartile": 4,
+      "source_tokens": 15851,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 3492,
+      "show": "le-cours-de-l-histoire",
+      "segment_count": 581,
+      "length_quartile": 4,
+      "source_tokens": 14473,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 5329,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 2080,
+      "length_quartile": 4,
+      "source_tokens": 27638,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 32353,
+      "show": "les-pieds-sur-terre",
+      "segment_count": 387,
+      "length_quartile": 4,
+      "source_tokens": 8149,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 36836,
+      "show": "lsd-la-serie-documentaire",
+      "segment_count": 600,
+      "length_quartile": 4,
+      "source_tokens": 14952,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 38024,
+      "show": "mecaniques-du-journalisme",
+      "segment_count": 568,
+      "length_quartile": 4,
+      "source_tokens": 12391,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 92445,
+      "show": "repliques",
+      "segment_count": 558,
+      "length_quartile": 4,
+      "source_tokens": 13277,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 236,
+      "show": "affaires-sensibles",
+      "segment_count": 392,
+      "length_quartile": 1,
+      "source_tokens": 13812,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 94133,
+      "show": "concordance-des-temps",
+      "segment_count": 354,
+      "length_quartile": 1,
+      "source_tokens": 16056,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 92086,
+      "show": "le-cours-de-l-histoire",
+      "segment_count": 305,
+      "length_quartile": 1,
+      "source_tokens": 14347,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 10013,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 10,
+      "length_quartile": 1,
+      "source_tokens": 269,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 33271,
+      "show": "les-pieds-sur-terre",
+      "segment_count": 176,
+      "length_quartile": 1,
+      "source_tokens": 4998,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 36420,
+      "show": "lsd-la-serie-documentaire",
+      "segment_count": 318,
+      "length_quartile": 1,
+      "source_tokens": 13684,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 38036,
+      "show": "mecaniques-du-journalisme",
+      "segment_count": 114,
+      "length_quartile": 1,
+      "source_tokens": 3303,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 92565,
+      "show": "repliques",
+      "segment_count": 301,
+      "length_quartile": 1,
+      "source_tokens": 12243,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 1164,
+      "show": "affaires-sensibles",
+      "segment_count": 458,
+      "length_quartile": 2,
+      "source_tokens": 11396,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 93403,
+      "show": "concordance-des-temps",
+      "segment_count": 443,
+      "length_quartile": 2,
+      "source_tokens": 13624,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 3550,
+      "show": "le-cours-de-l-histoire",
+      "segment_count": 467,
+      "length_quartile": 2,
+      "source_tokens": 12799,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 9700,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 252,
+      "length_quartile": 2,
+      "source_tokens": 4435,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 33879,
+      "show": "les-pieds-sur-terre",
+      "segment_count": 238,
+      "length_quartile": 2,
+      "source_tokens": 5496,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 36895,
+      "show": "lsd-la-serie-documentaire",
+      "segment_count": 390,
+      "length_quartile": 2,
+      "source_tokens": 13152,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 37995,
+      "show": "mecaniques-du-journalisme",
+      "segment_count": 141,
+      "length_quartile": 2,
+      "source_tokens": 3041,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 93085,
+      "show": "repliques",
+      "segment_count": 361,
+      "length_quartile": 2,
+      "source_tokens": 10067,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 168,
+      "show": "affaires-sensibles",
+      "segment_count": 533,
+      "length_quartile": 3,
+      "source_tokens": 12343,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 94299,
+      "show": "concordance-des-temps",
+      "segment_count": 526,
+      "length_quartile": 3,
+      "source_tokens": 13482,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 4527,
+      "show": "le-cours-de-l-histoire",
+      "segment_count": 523,
+      "length_quartile": 3,
+      "source_tokens": 12423,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 30390,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 412,
+      "length_quartile": 3,
+      "source_tokens": 10319,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 31074,
+      "show": "les-pieds-sur-terre",
+      "segment_count": 321,
+      "length_quartile": 3,
+      "source_tokens": 5212,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 37455,
+      "show": "lsd-la-serie-documentaire",
+      "segment_count": 520,
+      "length_quartile": 3,
+      "source_tokens": 13509,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 38013,
+      "show": "mecaniques-du-journalisme",
+      "segment_count": 152,
+      "length_quartile": 3,
+      "source_tokens": 3798,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 93050,
+      "show": "repliques",
+      "segment_count": 449,
+      "length_quartile": 3,
+      "source_tokens": 13136,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 381,
+      "show": "affaires-sensibles",
+      "segment_count": 594,
+      "length_quartile": 4,
+      "source_tokens": 12297,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 93198,
+      "show": "concordance-des-temps",
+      "segment_count": 542,
+      "length_quartile": 4,
+      "source_tokens": 13863,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 4713,
+      "show": "le-cours-de-l-histoire",
+      "segment_count": 617,
+      "length_quartile": 4,
+      "source_tokens": 16713,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 11610,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 680,
+      "length_quartile": 4,
+      "source_tokens": 18081,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 30722,
+      "show": "les-pieds-sur-terre",
+      "segment_count": 364,
+      "length_quartile": 4,
+      "source_tokens": 6632,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 37182,
+      "show": "lsd-la-serie-documentaire",
+      "segment_count": 689,
+      "length_quartile": 4,
+      "source_tokens": 11980,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 38070,
+      "show": "mecaniques-du-journalisme",
+      "segment_count": 621,
+      "length_quartile": 4,
+      "source_tokens": 14061,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 92376,
+      "show": "repliques",
+      "segment_count": 616,
+      "length_quartile": 4,
+      "source_tokens": 12852,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 348,
+      "show": "affaires-sensibles",
+      "segment_count": 340,
+      "length_quartile": 1,
+      "source_tokens": 10982,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 93629,
+      "show": "concordance-des-temps",
+      "segment_count": 323,
+      "length_quartile": 1,
+      "source_tokens": 12424,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 4745,
+      "show": "le-cours-de-l-histoire",
+      "segment_count": 254,
+      "length_quartile": 1,
+      "source_tokens": 13641,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 20435,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 3,
+      "length_quartile": 1,
+      "source_tokens": 149,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 32639,
+      "show": "les-pieds-sur-terre",
+      "segment_count": 187,
+      "length_quartile": 1,
+      "source_tokens": 4532,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 37532,
+      "show": "lsd-la-serie-documentaire",
+      "segment_count": 208,
+      "length_quartile": 1,
+      "source_tokens": 4938,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 38016,
+      "show": "mecaniques-du-journalisme",
+      "segment_count": 64,
+      "length_quartile": 1,
+      "source_tokens": 3045,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 92241,
+      "show": "repliques",
+      "segment_count": 288,
+      "length_quartile": 1,
+      "source_tokens": 11568,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 833,
+      "show": "affaires-sensibles",
+      "segment_count": 485,
+      "length_quartile": 2,
+      "source_tokens": 12072,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 93827,
+      "show": "concordance-des-temps",
+      "segment_count": 466,
+      "length_quartile": 2,
+      "source_tokens": 15339,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 4872,
+      "show": "le-cours-de-l-histoire",
+      "segment_count": 449,
+      "length_quartile": 2,
+      "source_tokens": 11971,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 6095,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 280,
+      "length_quartile": 2,
+      "source_tokens": 9235,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 30979,
+      "show": "les-pieds-sur-terre",
+      "segment_count": 236,
+      "length_quartile": 2,
+      "source_tokens": 5993,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 36295,
+      "show": "lsd-la-serie-documentaire",
+      "segment_count": 437,
+      "length_quartile": 2,
+      "source_tokens": 14344,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 38065,
+      "show": "mecaniques-du-journalisme",
+      "segment_count": 147,
+      "length_quartile": 2,
+      "source_tokens": 3865,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 92957,
+      "show": "repliques",
+      "segment_count": 382,
+      "length_quartile": 2,
+      "source_tokens": 11958,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 2081,
+      "show": "affaires-sensibles",
+      "segment_count": 513,
+      "length_quartile": 3,
+      "source_tokens": 11414,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 93402,
+      "show": "concordance-des-temps",
+      "segment_count": 478,
+      "length_quartile": 3,
+      "source_tokens": 13681,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 4029,
+      "show": "le-cours-de-l-histoire",
+      "segment_count": 507,
+      "length_quartile": 3,
+      "source_tokens": 14637,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 28423,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 353,
+      "length_quartile": 3,
+      "source_tokens": 10068,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 31488,
+      "show": "les-pieds-sur-terre",
+      "segment_count": 326,
+      "length_quartile": 3,
+      "source_tokens": 5445,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 36209,
+      "show": "lsd-la-serie-documentaire",
+      "segment_count": 503,
+      "length_quartile": 3,
+      "source_tokens": 10396,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 37997,
+      "show": "mecaniques-du-journalisme",
+      "segment_count": 463,
+      "length_quartile": 3,
+      "source_tokens": 12240,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 92417,
+      "show": "repliques",
+      "segment_count": 498,
+      "length_quartile": 3,
+      "source_tokens": 11968,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 138,
+      "show": "affaires-sensibles",
+      "segment_count": 590,
+      "length_quartile": 4,
+      "source_tokens": 14137,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 94306,
+      "show": "concordance-des-temps",
+      "segment_count": 633,
+      "length_quartile": 4,
+      "source_tokens": 13974,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 4497,
+      "show": "le-cours-de-l-histoire",
+      "segment_count": 675,
+      "length_quartile": 4,
+      "source_tokens": 16114,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 16774,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 813,
+      "length_quartile": 4,
+      "source_tokens": 15103,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 33598,
+      "show": "les-pieds-sur-terre",
+      "segment_count": 395,
+      "length_quartile": 4,
+      "source_tokens": 7650,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 37503,
+      "show": "lsd-la-serie-documentaire",
+      "segment_count": 717,
+      "length_quartile": 4,
+      "source_tokens": 14467,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 37992,
+      "show": "mecaniques-du-journalisme",
+      "segment_count": 549,
+      "length_quartile": 4,
+      "source_tokens": 13395,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 92261,
+      "show": "repliques",
+      "segment_count": 543,
+      "length_quartile": 4,
+      "source_tokens": 11711,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 92102,
+      "show": "affaires-sensibles",
+      "segment_count": 335,
+      "length_quartile": 1,
+      "source_tokens": 7500,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 94064,
+      "show": "concordance-des-temps",
+      "segment_count": 330,
+      "length_quartile": 1,
+      "source_tokens": 13123,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 3810,
+      "show": "le-cours-de-l-histoire",
+      "segment_count": 88,
+      "length_quartile": 1,
+      "source_tokens": 3807,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 18363,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 100,
+      "length_quartile": 1,
+      "source_tokens": 3120,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 33998,
+      "show": "les-pieds-sur-terre",
+      "segment_count": 130,
+      "length_quartile": 1,
+      "source_tokens": 6070,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 36004,
+      "show": "lsd-la-serie-documentaire",
+      "segment_count": 345,
+      "length_quartile": 1,
+      "source_tokens": 11473,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 38041,
+      "show": "mecaniques-du-journalisme",
+      "segment_count": 105,
+      "length_quartile": 1,
+      "source_tokens": 3499,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 92233,
+      "show": "repliques",
+      "segment_count": 263,
+      "length_quartile": 1,
+      "source_tokens": 11480,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 433,
+      "show": "affaires-sensibles",
+      "segment_count": 454,
+      "length_quartile": 2,
+      "source_tokens": 11577,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 93543,
+      "show": "concordance-des-temps",
+      "segment_count": 400,
+      "length_quartile": 2,
+      "source_tokens": 13231,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 4407,
+      "show": "le-cours-de-l-histoire",
+      "segment_count": 474,
+      "length_quartile": 2,
+      "source_tokens": 13196,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 8878,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 157,
+      "length_quartile": 2,
+      "source_tokens": 5028,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 33364,
+      "show": "les-pieds-sur-terre",
+      "segment_count": 275,
+      "length_quartile": 2,
+      "source_tokens": 6638,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 36651,
+      "show": "lsd-la-serie-documentaire",
+      "segment_count": 456,
+      "length_quartile": 2,
+      "source_tokens": 11633,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 38011,
+      "show": "mecaniques-du-journalisme",
+      "segment_count": 135,
+      "length_quartile": 2,
+      "source_tokens": 3634,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 92971,
+      "show": "repliques",
+      "segment_count": 343,
+      "length_quartile": 2,
+      "source_tokens": 8952,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 1994,
+      "show": "affaires-sensibles",
+      "segment_count": 534,
+      "length_quartile": 3,
+      "source_tokens": 12570,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 93330,
+      "show": "concordance-des-temps",
+      "segment_count": 526,
+      "length_quartile": 3,
+      "source_tokens": 13822,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 4843,
+      "show": "le-cours-de-l-histoire",
+      "segment_count": 522,
+      "length_quartile": 3,
+      "source_tokens": 12520,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 21461,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 376,
+      "length_quartile": 3,
+      "source_tokens": 13797,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 35481,
+      "show": "les-pieds-sur-terre",
+      "segment_count": 328,
+      "length_quartile": 3,
+      "source_tokens": 7351,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 37119,
+      "show": "lsd-la-serie-documentaire",
+      "segment_count": 574,
+      "length_quartile": 3,
+      "source_tokens": 11500,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 38052,
+      "show": "mecaniques-du-journalisme",
+      "segment_count": 162,
+      "length_quartile": 3,
+      "source_tokens": 3816,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 92902,
+      "show": "repliques",
+      "segment_count": 492,
+      "length_quartile": 3,
+      "source_tokens": 12161,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 2822,
+      "show": "affaires-sensibles",
+      "segment_count": 609,
+      "length_quartile": 4,
+      "source_tokens": 13021,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 93442,
+      "show": "concordance-des-temps",
+      "segment_count": 641,
+      "length_quartile": 4,
+      "source_tokens": 15083,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 4964,
+      "show": "le-cours-de-l-histoire",
+      "segment_count": 553,
+      "length_quartile": 4,
+      "source_tokens": 12025,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 12977,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 1498,
+      "length_quartile": 4,
+      "source_tokens": 22869,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 30717,
+      "show": "les-pieds-sur-terre",
+      "segment_count": 390,
+      "length_quartile": 4,
+      "source_tokens": 6183,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 36440,
+      "show": "lsd-la-serie-documentaire",
+      "segment_count": 608,
+      "length_quartile": 4,
+      "source_tokens": 12552,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 38014,
+      "show": "mecaniques-du-journalisme",
+      "segment_count": 485,
+      "length_quartile": 4,
+      "source_tokens": 13418,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 92901,
+      "show": "repliques",
+      "segment_count": 586,
+      "length_quartile": 4,
+      "source_tokens": 14421,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 2045,
+      "show": "affaires-sensibles",
+      "segment_count": 418,
+      "length_quartile": 1,
+      "source_tokens": 10321,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 93499,
+      "show": "concordance-des-temps",
+      "segment_count": 333,
+      "length_quartile": 1,
+      "source_tokens": 14437,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 4082,
+      "show": "le-cours-de-l-histoire",
+      "segment_count": 411,
+      "length_quartile": 1,
+      "source_tokens": 10790,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 17591,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 135,
+      "length_quartile": 1,
+      "source_tokens": 7366,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 32141,
+      "show": "les-pieds-sur-terre",
+      "segment_count": 216,
+      "length_quartile": 1,
+      "source_tokens": 6252,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 36814,
+      "show": "lsd-la-serie-documentaire",
+      "segment_count": 199,
+      "length_quartile": 1,
+      "source_tokens": 5226,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 38034,
+      "show": "mecaniques-du-journalisme",
+      "segment_count": 61,
+      "length_quartile": 1,
+      "source_tokens": 3502,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 92569,
+      "show": "repliques",
+      "segment_count": 300,
+      "length_quartile": 1,
+      "source_tokens": 14192,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 550,
+      "show": "affaires-sensibles",
+      "segment_count": 470,
+      "length_quartile": 2,
+      "source_tokens": 11167,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 93443,
+      "show": "concordance-des-temps",
+      "segment_count": 376,
+      "length_quartile": 2,
+      "source_tokens": 12478,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 4131,
+      "show": "le-cours-de-l-histoire",
+      "segment_count": 447,
+      "length_quartile": 2,
+      "source_tokens": 10982,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 26084,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 167,
+      "length_quartile": 2,
+      "source_tokens": 7762,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 33785,
+      "show": "les-pieds-sur-terre",
+      "segment_count": 269,
+      "length_quartile": 2,
+      "source_tokens": 6049,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 36598,
+      "show": "lsd-la-serie-documentaire",
+      "segment_count": 435,
+      "length_quartile": 2,
+      "source_tokens": 10612,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 37990,
+      "show": "mecaniques-du-journalisme",
+      "segment_count": 128,
+      "length_quartile": 2,
+      "source_tokens": 2913,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 92989,
+      "show": "repliques",
+      "segment_count": 369,
+      "length_quartile": 2,
+      "source_tokens": 10344,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 2184,
+      "show": "affaires-sensibles",
+      "segment_count": 509,
+      "length_quartile": 3,
+      "source_tokens": 12049,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 93896,
+      "show": "concordance-des-temps",
+      "segment_count": 531,
+      "length_quartile": 3,
+      "source_tokens": 14365,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 4393,
+      "show": "le-cours-de-l-histoire",
+      "segment_count": 528,
+      "length_quartile": 3,
+      "source_tokens": 12355,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 29945,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 341,
+      "length_quartile": 3,
+      "source_tokens": 12641,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 33462,
+      "show": "les-pieds-sur-terre",
+      "segment_count": 296,
+      "length_quartile": 3,
+      "source_tokens": 5112,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 37055,
+      "show": "lsd-la-serie-documentaire",
+      "segment_count": 534,
+      "length_quartile": 3,
+      "source_tokens": 11567,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 38059,
+      "show": "mecaniques-du-journalisme",
+      "segment_count": 163,
+      "length_quartile": 3,
+      "source_tokens": 3745,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 93077,
+      "show": "repliques",
+      "segment_count": 459,
+      "length_quartile": 3,
+      "source_tokens": 11943,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 899,
+      "show": "affaires-sensibles",
+      "segment_count": 592,
+      "length_quartile": 4,
+      "source_tokens": 12905,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 93250,
+      "show": "concordance-des-temps",
+      "segment_count": 541,
+      "length_quartile": 4,
+      "source_tokens": 12720,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 5011,
+      "show": "le-cours-de-l-histoire",
+      "segment_count": 678,
+      "length_quartile": 4,
+      "source_tokens": 14668,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 28462,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 488,
+      "length_quartile": 4,
+      "source_tokens": 22400,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 34032,
+      "show": "les-pieds-sur-terre",
+      "segment_count": 401,
+      "length_quartile": 4,
+      "source_tokens": 7312,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 36778,
+      "show": "lsd-la-serie-documentaire",
+      "segment_count": 641,
+      "length_quartile": 4,
+      "source_tokens": 13139,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 38073,
+      "show": "mecaniques-du-journalisme",
+      "segment_count": 600,
+      "length_quartile": 4,
+      "source_tokens": 15017,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 92503,
+      "show": "repliques",
+      "segment_count": 524,
+      "length_quartile": 4,
+      "source_tokens": 12842,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 1283,
+      "show": "affaires-sensibles",
+      "segment_count": 335,
+      "length_quartile": 1,
+      "source_tokens": 10839,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 94108,
+      "show": "concordance-des-temps",
+      "segment_count": 353,
+      "length_quartile": 1,
+      "source_tokens": 15125,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 4814,
+      "show": "le-cours-de-l-histoire",
+      "segment_count": 380,
+      "length_quartile": 1,
+      "source_tokens": 10078,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 17793,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 7,
+      "length_quartile": 1,
+      "source_tokens": 261,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 32996,
+      "show": "les-pieds-sur-terre",
+      "segment_count": 203,
+      "length_quartile": 1,
+      "source_tokens": 5444,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 37590,
+      "show": "lsd-la-serie-documentaire",
+      "segment_count": 378,
+      "length_quartile": 1,
+      "source_tokens": 12242,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 37984,
+      "show": "mecaniques-du-journalisme",
+      "segment_count": 66,
+      "length_quartile": 1,
+      "source_tokens": 3390,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 92587,
+      "show": "repliques",
+      "segment_count": 271,
+      "length_quartile": 1,
+      "source_tokens": 12625,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 1024,
+      "show": "affaires-sensibles",
+      "segment_count": 463,
+      "length_quartile": 2,
+      "source_tokens": 10737,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 94411,
+      "show": "concordance-des-temps",
+      "segment_count": 467,
+      "length_quartile": 2,
+      "source_tokens": 14336,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 4847,
+      "show": "le-cours-de-l-histoire",
+      "segment_count": 470,
+      "length_quartile": 2,
+      "source_tokens": 12741,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 26801,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 245,
+      "length_quartile": 2,
+      "source_tokens": 6081,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 31158,
+      "show": "les-pieds-sur-terre",
+      "segment_count": 265,
+      "length_quartile": 2,
+      "source_tokens": 5165,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 36796,
+      "show": "lsd-la-serie-documentaire",
+      "segment_count": 456,
+      "length_quartile": 2,
+      "source_tokens": 11569,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 37988,
+      "show": "mecaniques-du-journalisme",
+      "segment_count": 116,
+      "length_quartile": 2,
+      "source_tokens": 2916,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 93071,
+      "show": "repliques",
+      "segment_count": 341,
+      "length_quartile": 2,
+      "source_tokens": 9866,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 2213,
+      "show": "affaires-sensibles",
+      "segment_count": 506,
+      "length_quartile": 3,
+      "source_tokens": 11037,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 93863,
+      "show": "concordance-des-temps",
+      "segment_count": 500,
+      "length_quartile": 3,
+      "source_tokens": 13095,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 4222,
+      "show": "le-cours-de-l-histoire",
+      "segment_count": 531,
+      "length_quartile": 3,
+      "source_tokens": 12909,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 8006,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 323,
+      "length_quartile": 3,
+      "source_tokens": 13958,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 30935,
+      "show": "les-pieds-sur-terre",
+      "segment_count": 310,
+      "length_quartile": 3,
+      "source_tokens": 6929,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 92151,
+      "show": "lsd-la-serie-documentaire",
+      "segment_count": 512,
+      "length_quartile": 3,
+      "source_tokens": 12045,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 38033,
+      "show": "mecaniques-du-journalisme",
+      "segment_count": 152,
+      "length_quartile": 3,
+      "source_tokens": 3370,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 92929,
+      "show": "repliques",
+      "segment_count": 500,
+      "length_quartile": 3,
+      "source_tokens": 12749,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 1195,
+      "show": "affaires-sensibles",
+      "segment_count": 576,
+      "length_quartile": 4,
+      "source_tokens": 12912,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 93720,
+      "show": "concordance-des-temps",
+      "segment_count": 668,
+      "length_quartile": 4,
+      "source_tokens": 14474,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 4841,
+      "show": "le-cours-de-l-histoire",
+      "segment_count": 634,
+      "length_quartile": 4,
+      "source_tokens": 14490,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 11205,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 477,
+      "length_quartile": 4,
+      "source_tokens": 12036,
+      "cohort": "representative"
+    },
+    {
+      "episode_id": 218,
+      "show": "affaires-sensibles",
+      "segment_count": 591,
+      "length_quartile": 0,
+      "source_tokens": 13942,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 729,
+      "show": "affaires-sensibles",
+      "segment_count": 503,
+      "length_quartile": 0,
+      "source_tokens": 11221,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 5625,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 490,
+      "length_quartile": 0,
+      "source_tokens": 16906,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 6119,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 604,
+      "length_quartile": 0,
+      "source_tokens": 17168,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 6306,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 1219,
+      "length_quartile": 0,
+      "source_tokens": 36002,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 6761,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 236,
+      "length_quartile": 0,
+      "source_tokens": 7741,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 7612,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 1219,
+      "length_quartile": 0,
+      "source_tokens": 36002,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 7905,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 1406,
+      "length_quartile": 0,
+      "source_tokens": 20795,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 7929,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 249,
+      "length_quartile": 0,
+      "source_tokens": 10651,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 9004,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 793,
+      "length_quartile": 0,
+      "source_tokens": 18964,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 9296,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 751,
+      "length_quartile": 0,
+      "source_tokens": 12587,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 9422,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 1219,
+      "length_quartile": 0,
+      "source_tokens": 36002,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 9642,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 490,
+      "length_quartile": 0,
+      "source_tokens": 16906,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 9815,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 445,
+      "length_quartile": 0,
+      "source_tokens": 14091,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 10827,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 1219,
+      "length_quartile": 0,
+      "source_tokens": 36002,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 10848,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 809,
+      "length_quartile": 0,
+      "source_tokens": 21706,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 11016,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 300,
+      "length_quartile": 0,
+      "source_tokens": 6747,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 11458,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 1406,
+      "length_quartile": 0,
+      "source_tokens": 20795,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 11949,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 566,
+      "length_quartile": 0,
+      "source_tokens": 13185,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 12079,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 433,
+      "length_quartile": 0,
+      "source_tokens": 13305,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 13241,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 604,
+      "length_quartile": 0,
+      "source_tokens": 17168,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 13787,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 446,
+      "length_quartile": 0,
+      "source_tokens": 17869,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 13883,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 809,
+      "length_quartile": 0,
+      "source_tokens": 21706,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 15465,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 448,
+      "length_quartile": 0,
+      "source_tokens": 18729,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 15654,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 445,
+      "length_quartile": 0,
+      "source_tokens": 14091,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 16189,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 433,
+      "length_quartile": 0,
+      "source_tokens": 13305,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 16328,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 310,
+      "length_quartile": 0,
+      "source_tokens": 10286,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 16419,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 490,
+      "length_quartile": 0,
+      "source_tokens": 16906,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 16642,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 308,
+      "length_quartile": 0,
+      "source_tokens": 6807,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 17030,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 385,
+      "length_quartile": 0,
+      "source_tokens": 5890,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 17475,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 433,
+      "length_quartile": 0,
+      "source_tokens": 13305,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 17684,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 809,
+      "length_quartile": 0,
+      "source_tokens": 21706,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 18223,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 308,
+      "length_quartile": 0,
+      "source_tokens": 6807,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 18256,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 448,
+      "length_quartile": 0,
+      "source_tokens": 18729,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 18619,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 809,
+      "length_quartile": 0,
+      "source_tokens": 21706,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 18830,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 566,
+      "length_quartile": 0,
+      "source_tokens": 13185,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 18929,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 249,
+      "length_quartile": 0,
+      "source_tokens": 10651,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 19121,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 566,
+      "length_quartile": 0,
+      "source_tokens": 13185,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 20296,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 308,
+      "length_quartile": 0,
+      "source_tokens": 6807,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 20903,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 448,
+      "length_quartile": 0,
+      "source_tokens": 18729,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 20945,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 983,
+      "length_quartile": 0,
+      "source_tokens": 24851,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 21393,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 446,
+      "length_quartile": 0,
+      "source_tokens": 17869,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 21801,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 307,
+      "length_quartile": 0,
+      "source_tokens": 7032,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 22574,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 249,
+      "length_quartile": 0,
+      "source_tokens": 10651,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 22801,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 307,
+      "length_quartile": 0,
+      "source_tokens": 7032,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 24095,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 307,
+      "length_quartile": 0,
+      "source_tokens": 7032,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 24419,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 433,
+      "length_quartile": 0,
+      "source_tokens": 13305,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 24427,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 566,
+      "length_quartile": 0,
+      "source_tokens": 13185,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 25314,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 448,
+      "length_quartile": 0,
+      "source_tokens": 18729,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 25881,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 249,
+      "length_quartile": 0,
+      "source_tokens": 10651,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 26133,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 307,
+      "length_quartile": 0,
+      "source_tokens": 7032,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 26136,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 566,
+      "length_quartile": 0,
+      "source_tokens": 13185,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 26378,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 307,
+      "length_quartile": 0,
+      "source_tokens": 7032,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 26749,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 310,
+      "length_quartile": 0,
+      "source_tokens": 10286,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 27592,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 236,
+      "length_quartile": 0,
+      "source_tokens": 7741,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 27911,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 566,
+      "length_quartile": 0,
+      "source_tokens": 13185,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 28690,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 236,
+      "length_quartile": 0,
+      "source_tokens": 7741,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 29107,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 809,
+      "length_quartile": 0,
+      "source_tokens": 21706,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 30103,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 445,
+      "length_quartile": 0,
+      "source_tokens": 14091,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 30272,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 1406,
+      "length_quartile": 0,
+      "source_tokens": 20795,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 32101,
+      "show": "les-pieds-sur-terre",
+      "segment_count": 208,
+      "length_quartile": 0,
+      "source_tokens": 7090,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 32119,
+      "show": "les-pieds-sur-terre",
+      "segment_count": 366,
+      "length_quartile": 0,
+      "source_tokens": 7310,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 33806,
+      "show": "les-pieds-sur-terre",
+      "segment_count": 319,
+      "length_quartile": 0,
+      "source_tokens": 6383,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 34164,
+      "show": "les-pieds-sur-terre",
+      "segment_count": 354,
+      "length_quartile": 0,
+      "source_tokens": 7128,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 34496,
+      "show": "les-pieds-sur-terre",
+      "segment_count": 316,
+      "length_quartile": 0,
+      "source_tokens": 6661,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 34698,
+      "show": "les-pieds-sur-terre",
+      "segment_count": 326,
+      "length_quartile": 0,
+      "source_tokens": 7155,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 35004,
+      "show": "les-pieds-sur-terre",
+      "segment_count": 121,
+      "length_quartile": 0,
+      "source_tokens": 5777,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 37479,
+      "show": "lsd-la-serie-documentaire",
+      "segment_count": 528,
+      "length_quartile": 0,
+      "source_tokens": 13329,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 93579,
+      "show": "concordance-des-temps",
+      "segment_count": 343,
+      "length_quartile": 0,
+      "source_tokens": 15069,
+      "cohort": "oversized_stress"
+    },
+    {
+      "episode_id": 94737,
+      "show": "les-nuits-de-france-culture",
+      "segment_count": 490,
+      "length_quartile": 0,
+      "source_tokens": 16906,
+      "cohort": "oversized_stress"
+    }
+  ],
+  "results": {
+    "representative": {
+      "384": {
+        "chunks": 5717,
+        "formatted_tokens": 2048316,
+        "padded_capacity": 2195328,
+        "padding_tokens": 147012,
+        "padding_percent": 6.696584747245058,
+        "mean_input_tokens": 358.28511457057897,
+        "input_token_percentiles": {
+          "minimum": 19.0,
+          "p10": 331.0,
+          "p50": 369.0,
+          "p90": 382.0,
+          "p95": 383.0,
+          "p99": 384.0,
+          "maximum": 384.0,
+          "mean": 358.28511457057897
+        },
+        "duration_seconds": {
+          "minimum": 3.0600000000004,
+          "p10": 68.49599999999987,
+          "p50": 86.75400000000002,
+          "p90": 113.23599999999999,
+          "p95": 126.332,
+          "p99": 181.1020000000001,
+          "maximum": 347.2929999999999,
+          "mean": 89.69116768987897
+        },
+        "valid_duration_samples": 5701,
+        "invalid_timestamp_chunks": [
+          {
+            "episode_id": 3550,
+            "chunk_no": 31,
+            "first_seq": 401,
+            "last_seq": 412
+          },
+          {
+            "episode_id": 94299,
+            "chunk_no": 26,
+            "first_seq": 360,
+            "last_seq": 372
+          },
+          {
+            "episode_id": 37182,
+            "chunk_no": 11,
+            "first_seq": 208,
+            "last_seq": 249
+          },
+          {
+            "episode_id": 37182,
+            "chunk_no": 19,
+            "first_seq": 399,
+            "last_seq": 423
+          },
+          {
+            "episode_id": 37992,
+            "chunk_no": 8,
+            "first_seq": 116,
+            "last_seq": 139
+          },
+          {
+            "episode_id": 92901,
+            "chunk_no": 32,
+            "first_seq": 464,
+            "last_seq": 479
+          },
+          {
+            "episode_id": 36814,
+            "chunk_no": 8,
+            "first_seq": 109,
+            "last_seq": 123
+          },
+          {
+            "episode_id": 550,
+            "chunk_no": 11,
+            "first_seq": 175,
+            "last_seq": 194
+          },
+          {
+            "episode_id": 93896,
+            "chunk_no": 8,
+            "first_seq": 104,
+            "last_seq": 120
+          },
+          {
+            "episode_id": 899,
+            "chunk_no": 9,
+            "first_seq": 130,
+            "last_seq": 148
+          },
+          {
+            "episode_id": 38073,
+            "chunk_no": 4,
+            "first_seq": 75,
+            "last_seq": 91
+          },
+          {
+            "episode_id": 92503,
+            "chunk_no": 35,
+            "first_seq": 511,
+            "last_seq": 523
+          },
+          {
+            "episode_id": 36796,
+            "chunk_no": 10,
+            "first_seq": 144,
+            "last_seq": 162
+          },
+          {
+            "episode_id": 36796,
+            "chunk_no": 29,
+            "first_seq": 408,
+            "last_seq": 428
+          },
+          {
+            "episode_id": 2213,
+            "chunk_no": 13,
+            "first_seq": 228,
+            "last_seq": 246
+          },
+          {
+            "episode_id": 4222,
+            "chunk_no": 7,
+            "first_seq": 106,
+            "last_seq": 118
+          }
+        ],
+        "mean_segments_or_fragments": 13.376771033758965,
+        "split_original_segments": 0,
+        "additional_fragments": 0,
+        "chunks_with_estimated_fragment_timing": 0,
+        "terminal_chunks": 188,
+        "terminal_padding_percent": 47.79892508865248,
+        "nonterminal_padding_percent": 5.299001100259239
+      },
+      "512": {
+        "chunks": 4238,
+        "formatted_tokens": 2036484,
+        "padded_capacity": 2169856,
+        "padding_tokens": 133372,
+        "padding_percent": 6.146582999056158,
+        "mean_input_tokens": 480.52949504483246,
+        "input_token_percentiles": {
+          "minimum": 16.0,
+          "p10": 452.0,
+          "p50": 497.0,
+          "p90": 510.0,
+          "p95": 511.0,
+          "p99": 512.0,
+          "maximum": 512.0,
+          "mean": 480.52949504483246
+        },
+        "duration_seconds": {
+          "minimum": 1.4400000000000546,
+          "p10": 93.5,
+          "p50": 118.18700000000001,
+          "p90": 152.5880000000002,
+          "p95": 170.57399999999961,
+          "p99": 232.7840000000001,
+          "maximum": 391.1970000000001,
+          "mean": 121.27380009474183
+        },
+        "valid_duration_samples": 4222,
+        "invalid_timestamp_chunks": [
+          {
+            "episode_id": 3550,
+            "chunk_no": 22,
+            "first_seq": 394,
+            "last_seq": 408
+          },
+          {
+            "episode_id": 94299,
+            "chunk_no": 19,
+            "first_seq": 357,
+            "last_seq": 374
+          },
+          {
+            "episode_id": 37182,
+            "chunk_no": 8,
+            "first_seq": 197,
+            "last_seq": 251
+          },
+          {
+            "episode_id": 37182,
+            "chunk_no": 14,
+            "first_seq": 397,
+            "last_seq": 425
+          },
+          {
+            "episode_id": 37992,
+            "chunk_no": 6,
+            "first_seq": 118,
+            "last_seq": 145
+          },
+          {
+            "episode_id": 92901,
+            "chunk_no": 24,
+            "first_seq": 470,
+            "last_seq": 490
+          },
+          {
+            "episode_id": 36814,
+            "chunk_no": 6,
+            "first_seq": 111,
+            "last_seq": 132
+          },
+          {
+            "episode_id": 550,
+            "chunk_no": 8,
+            "first_seq": 170,
+            "last_seq": 194
+          },
+          {
+            "episode_id": 93896,
+            "chunk_no": 5,
+            "first_seq": 92,
+            "last_seq": 111
+          },
+          {
+            "episode_id": 899,
+            "chunk_no": 7,
+            "first_seq": 135,
+            "last_seq": 159
+          },
+          {
+            "episode_id": 38073,
+            "chunk_no": 3,
+            "first_seq": 75,
+            "last_seq": 97
+          },
+          {
+            "episode_id": 92503,
+            "chunk_no": 26,
+            "first_seq": 513,
+            "last_seq": 523
+          },
+          {
+            "episode_id": 36796,
+            "chunk_no": 8,
+            "first_seq": 155,
+            "last_seq": 179
+          },
+          {
+            "episode_id": 36796,
+            "chunk_no": 21,
+            "first_seq": 395,
+            "last_seq": 410
+          },
+          {
+            "episode_id": 2213,
+            "chunk_no": 9,
+            "first_seq": 208,
+            "last_seq": 237
+          },
+          {
+            "episode_id": 4222,
+            "chunk_no": 5,
+            "first_seq": 103,
+            "last_seq": 119
+          }
+        ],
+        "mean_segments_or_fragments": 18.04506842850401,
+        "split_original_segments": 0,
+        "additional_fragments": 0,
+        "chunks_with_estimated_fragment_timing": 0,
+        "terminal_chunks": 188,
+        "terminal_padding_percent": 48.94655917553192,
+        "nonterminal_padding_percent": 4.159818672839506
+      }
+    },
+    "oversized_stress": {
+      "384": {
+        "chunks": 2961,
+        "formatted_tokens": 1037911,
+        "padded_capacity": 1137024,
+        "padding_tokens": 99113,
+        "padding_percent": 8.716878447596534,
+        "mean_input_tokens": 350.5271867612293,
+        "input_token_percentiles": {
+          "minimum": 14.0,
+          "p10": 310.0,
+          "p50": 366.0,
+          "p90": 382.0,
+          "p95": 383.0,
+          "p99": 384.0,
+          "maximum": 384.0,
+          "mean": 350.5271867612293
+        },
+        "duration_seconds": {
+          "minimum": 0.28623608017824154,
+          "p10": 63.364209567198486,
+          "p50": 98.79500000000007,
+          "p90": 178.547,
+          "p95": 223.96299999999974,
+          "p99": 332.0659999999998,
+          "maximum": 576.8719999999994,
+          "mean": 112.24176055727591
+        },
+        "valid_duration_samples": 2954,
+        "invalid_timestamp_chunks": [
+          {
+            "episode_id": 218,
+            "chunk_no": 32,
+            "first_seq": 480,
+            "last_seq": 480
+          },
+          {
+            "episode_id": 218,
+            "chunk_no": 33,
+            "first_seq": 480,
+            "last_seq": 507
+          },
+          {
+            "episode_id": 9296,
+            "chunk_no": 15,
+            "first_seq": 320,
+            "last_seq": 349
+          },
+          {
+            "episode_id": 34496,
+            "chunk_no": 1,
+            "first_seq": 12,
+            "last_seq": 12
+          },
+          {
+            "episode_id": 34496,
+            "chunk_no": 2,
+            "first_seq": 12,
+            "last_seq": 24
+          },
+          {
+            "episode_id": 34698,
+            "chunk_no": 4,
+            "first_seq": 49,
+            "last_seq": 49
+          },
+          {
+            "episode_id": 34698,
+            "chunk_no": 5,
+            "first_seq": 49,
+            "last_seq": 82
+          }
+        ],
+        "mean_segments_or_fragments": 12.66531577169875,
+        "split_original_segments": 78,
+        "additional_fragments": 78,
+        "chunks_with_estimated_fragment_timing": 156,
+        "terminal_chunks": 70,
+        "terminal_padding_percent": 43.69047619047619,
+        "nonterminal_padding_percent": 7.870060100311311
+      },
+      "512": {
+        "chunks": 2192,
+        "formatted_tokens": 1031759,
+        "padded_capacity": 1122304,
+        "padding_tokens": 90545,
+        "padding_percent": 8.067778427235401,
+        "mean_input_tokens": 470.6929744525547,
+        "input_token_percentiles": {
+          "minimum": 29.0,
+          "p10": 421.0,
+          "p50": 494.0,
+          "p90": 510.0,
+          "p95": 511.0,
+          "p99": 512.0,
+          "maximum": 512.0,
+          "mean": 470.6929744525547
+        },
+        "duration_seconds": {
+          "minimum": 1.510195652173934,
+          "p10": 84.18399999999997,
+          "p50": 135.69100000000003,
+          "p90": 247.29799999999886,
+          "p95": 306.08600000000024,
+          "p99": 485.27899999999954,
+          "maximum": 650.3830000000007,
+          "mean": 152.52558136525315
+        },
+        "valid_duration_samples": 2188,
+        "invalid_timestamp_chunks": [
+          {
+            "episode_id": 218,
+            "chunk_no": 23,
+            "first_seq": 477,
+            "last_seq": 483
+          },
+          {
+            "episode_id": 9296,
+            "chunk_no": 11,
+            "first_seq": 322,
+            "last_seq": 363
+          },
+          {
+            "episode_id": 34496,
+            "chunk_no": 1,
+            "first_seq": 12,
+            "last_seq": 17
+          },
+          {
+            "episode_id": 34698,
+            "chunk_no": 3,
+            "first_seq": 49,
+            "last_seq": 64
+          }
+        ],
+        "mean_segments_or_fragments": 17.07344890510949,
+        "split_original_segments": 1,
+        "additional_fragments": 1,
+        "chunks_with_estimated_fragment_timing": 2,
+        "terminal_chunks": 70,
+        "terminal_padding_percent": 50.8984375,
+        "nonterminal_padding_percent": 6.654891464420358
+      }
+    }
+  }
+}

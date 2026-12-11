@@ -36,7 +36,7 @@ CREATE TABLE chunk_strategy (
  configuration jsonb NOT NULL UNIQUE
 );
 CREATE TABLE chunk_set (
- episode_id integer REFERENCES transcript, strategy_id integer REFERENCES chunk_strategy,
+ episode_id integer UNIQUE REFERENCES transcript, strategy_id integer REFERENCES chunk_strategy,
  chunk_count integer NOT NULL CHECK(chunk_count >= 0), PRIMARY KEY(episode_id, strategy_id)
 );
 CREATE TABLE semantic_chunk (

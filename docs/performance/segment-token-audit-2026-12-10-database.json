@@ -1,0 +1,11 @@
+{
+  "verified_at": "2026-12-10T16:35:34.116818+00:00",
+  "model_id": 51,
+  "source_segments": 15128268,
+  "measured_segments": 15128268,
+  "missing_segments": 0,
+  "maximum_formatted_tokens": 552,
+  "above_384": 78,
+  "above_512": 1,
+  "storage_bytes": 1159651328
+}

@@ -2,6 +2,7 @@
 
 import argparse
 import asyncio
+import logging
 from contextlib import AsyncExitStack, closing
 from typing import Protocol
 
@@ -9,9 +10,10 @@ import psycopg2
 
 from radiofrance.libs.embedding_client.client import TritonEmbeddingClient
 from radiofrance.libs.radiofrance.embedding_config import load_embedding_config
-from radiofrance.libs.database.insert_chunks import chunking_strategy
 from radiofrance.libs.database.insert_transcript_embeddings import (EmbeddingIdentity, find_episodes_needing_embeddings,
-    insert_embedding_set, read_run_model, select_embedding_texts)
+    insert_embedding_set, read_run_model, select_embedding_texts, select_embedding_chunk_bounds)
+from chunking.strategy import validate_token_strategy
+from radiofrance.libs.embedding_model.tokenizer import document_token_counter, truncate_document
 
 
 class Encoder(Protocol):
@@ -32,7 +34,11 @@ async def embed_episodes(run_id: int, show: str, dsn: str = '', *,
     with the run prefix, submit bounded asynchronous requests and retain their
     order. No partial episode is committed and inference is never retried.
     Read model settings frozen when this run was created; never reread the config
-    file or replace the run model. Compatible legacy vectors are reused.
+    file or replace the run model. Reuse compatible vectors across chunking strategies,
+    retaining their original chunk boundaries. Each episode has one chunk set;
+    missing vectors use it, not the new-run strategy. Load
+    only the cached tokenizer locally. An oversized singleton is truncated at a
+    word boundary for this request and logged; no truncation record is stored.
     """
     if page_size < 1:
         raise ValueError('Page size must be positive')
@@ -40,23 +46,48 @@ async def embed_episodes(run_id: int, show: str, dsn: str = '', *,
     after = 0
     async with AsyncExitStack() as stack:
         connection = stack.enter_context(closing(psycopg2.connect(dsn, connect_timeout=10)))
-        strategy, _ = chunking_strategy(connection, run_id, show)
+        model_id, _, identity = read_run_model(connection, run_id, show)
         connection.rollback()
-        model_id, run_strategy, identity = read_run_model(connection, run_id, show)
-        connection.rollback()
-        if strategy != run_strategy:
-            raise ValueError('Run chunking strategy changed')
+        count_tokens = None
         while True:
-            episodes = find_episodes_needing_embeddings(connection, run_id, show, strategy, identity,
+            episodes = find_episodes_needing_embeddings(connection, run_id, show,
                                                         after_episode_id=after, limit=page_size)
             connection.rollback()
             if not episodes:
                 break
-            for episode_id in episodes:
+            for pending in episodes:
+                episode_id, strategy = pending['episode_id'], pending['strategy_id']
+                configuration = pending['configuration']
+                token_strategy = (validate_token_strategy(configuration)
+                                  if configuration.get('name') == 'segment-tokens'
+                                  and configuration.get('version') == 2 else None)
+                limit = min(token_strategy['max_tokens'], identity['max_tokens']) if token_strategy else identity['max_tokens']
                 texts = select_embedding_texts(connection, run_id, show, episode_id, strategy)
                 connection.rollback()
                 vectors: list[list[float]] = []
                 if texts:
+                    if count_tokens is None:
+                        count_tokens = document_token_counter({'tokenizer_model_id': identity['model_id'],
+                            'tokenizer_revision': identity['revision'], 'document_prefix': identity['document_prefix']})
+                    bounds = None
+                    for index, text in enumerate(texts):
+                        original = count_tokens(text)
+                        if original <= limit:
+                            continue
+                        if token_strategy is None:
+                            raise ValueError(f'Episode {episode_id}, chunk {index}: {original} tokens exceeds model limit {limit}')
+                        if bounds is None:
+                            bounds = select_embedding_chunk_bounds(connection, episode_id, strategy)
+                            connection.rollback()
+                        if (len(bounds) != len(texts) or bounds[index][0] != index
+                                or bounds[index][1] != bounds[index][2]):
+                            raise ValueError('Only an oversized singleton segment may be truncated')
+                        texts[index] = truncate_document(text, limit, count_tokens)
+                        retained = count_tokens(texts[index])
+                        logging.getLogger(__name__).warning(
+                            'TRUNCATED_SEGMENT episode=%s segment=%s tokens=%s -> %s limit=%s; '
+                            'original transcript unchanged', episode_id, bounds[index][1],
+                            original, retained, limit)
                     if encoder is None:
                         encoder = await stack.enter_async_context(TritonEmbeddingClient(identity))
                     documents = [identity['document_prefix'] + text for text in texts]

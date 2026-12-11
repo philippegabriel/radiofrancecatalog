@@ -23,7 +23,7 @@ from radiofrance.libs.artifacts.storage import CHUNK_DIRECTORY
 FIXTURE = ROOT / 'ci/fixtures/le-cours-de-l-histoire.json'
 SHOW = 'le-cours-de-l-histoire'
 DAGS = ('radiofrance_download', 'radiofrance_transcript', 'radiofrance_chunk', 'radiofrance_transcript_embedding', 'radiofrance_description_embedding',
-        'process_episodes', 'radiofrance_pipeline')
+        'prepare_episodes', 'embed_episodes', 'radiofrance_pipeline')
 
 
 
@@ -109,6 +109,33 @@ class AirflowClient:
         self.token = str(response['access_token'])
 
 
+class PhaseTask(TypedDict):
+    task_id: str
+    state: str
+    start_date: str | None
+    end_date: str | None
+
+
+def verify_phase_order(client: AirflowClient, run_path: str, evidence: Path) -> None:
+    """Check real parent task timestamps prove the preparation/embedding barrier.
+
+    Read completed Airflow task instances, save their response as evidence and
+    reject missing, unsuccessful or overlapping preparation/embedding phases.
+    Does not start work, mutate Airflow state or access application data.
+    """
+    response = client.request('GET', run_path + '/taskInstances?limit=100')
+    evidence.write_text(json.dumps(response, indent=2) + '\n')
+    tasks = cast(list[PhaseTask], response['task_instances'])
+    prepared = [task for task in tasks if task['task_id'] == 'prepare_shows']
+    embedded = [task for task in tasks if task['task_id'] == 'embed_shows']
+    if not prepared or not embedded or any(task['state'] != 'success' for task in prepared + embedded):
+        raise RuntimeError('Expected successful preparation and embedding coordinator tasks')
+    ends = [datetime.fromisoformat(task['end_date']) for task in prepared if task['end_date']]
+    starts = [datetime.fromisoformat(task['start_date']) for task in embedded if task['start_date']]
+    if len(ends) != len(prepared) or len(starts) != len(embedded) or max(ends) > min(starts):
+        raise RuntimeError('Embedding started before every show preparation completed')
+
+
 def run_pipeline(run_id: str, evidence: Path) -> None:
     """Trigger the parent, wait without an application deadline, then verify exact DB membership."""
     run_id = f'integration__{datetime.now(timezone.utc).isoformat()}__{run_id}'
@@ -143,6 +170,7 @@ def run_pipeline(run_id: str, evidence: Path) -> None:
             if state == 'success':
                 break
             time.sleep(15)
+        verify_phase_order(client, path, evidence / ('restart-phases.json' if current_id == restart_id else 'pipeline-phases.json'))
     selection = read_selection(FIXTURE, SHOW)
     sql = (ROOT / 'ci/verify-integration.sql').read_text()
     checked = subprocess.run(['docker', 'compose', 'exec', '-T', '-e', 'PGPASSWORD=radiofrance-dev',

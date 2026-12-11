@@ -29,6 +29,7 @@ embedding-client = ["tritonclient[grpc]==2.74.0", "numpy==2.5.3"]
 # globally to MCP and model environments. These pins install no optional providers.
 # Source: constraints-3.3.2/constraints-3.14.txt in apache/airflow.
 airflow = [
+    "tokenizers==0.23.3",
     {include-group = "embedding-client"},
     "apache-airflow[postgres]==3.3.2",
     "a2wsgi==1.10.10",

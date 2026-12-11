@@ -12,13 +12,18 @@ UI access, fixed `.env` login credentials, persistence and troubleshooting.
 | `radiofrance_chunk` | Commit complete chunk sets |
 | `radiofrance_transcript_embedding` | Commit transcript embedding sets |
 | `radiofrance_description_embedding` | Commit description vectors |
-| `process_episodes` | Coordinate the stages for one show |
+| `prepare_episodes` | Coordinate metadata, transcripts and chunking for one show |
+| `embed_episodes` | Coordinate description and transcript embedding for one prepared show |
 | `radiofrance_pipeline` | Select shows, run the stages and refresh the HTML catalogue |
 
 Trigger `radiofrance_pipeline` for a complete run. The stages share a database
 run ID and use PostgreSQL as their handover. A new pipeline run resumes missing
 work; automatic retries are disabled. See the parent `monitor_run` task log for
-committed counts and observed throughput.
+committed counts and observed throughput. All selected shows finish preparation
+before embeddings begin. Both phases serialize their shows; prepared shows can
+still complete if another show fails, but catalogue generation requires all
+selected shows to succeed. The embedding endpoint and manual server lifecycle
+are unchanged.
 
 ## Layout
 
@@ -30,7 +35,7 @@ Compose mounts `airflow/dags/` read-only at `/opt/airflow/dags/`.
 
 [Code validation](../ci/README.md) checks the current implementation on pushes
 and pull requests. The manually triggered pipeline integration workflow exercises
-ten fixed episodes through the complete containerized pipeline.
+two fixed episodes through the complete containerized pipeline.
 
 ## Checks
 
@@ -51,3 +56,13 @@ both description and transcript embedding run as Airflow Python tasks through
 Triton. Start the embedding service before a run and rebuild Airflow for the new
 tasks. No embedding job image or model cache is needed in Airflow. See
 [client setup and smoke test](../docs/embedding-client.md).
+
+The parent `monitor_run` log also summarizes failed preparation and embedding
+stages. It reads the original exception from child task logs in Airflow's configured
+`logging.base_log_folder`, which the current deployment shares with its workers.
+For an oversized segment it includes the episode ID, segment index, token count
+and chunk limit. Summaries wrap to short lines and identify the child DAG/run for
+further inspection; the completion XCom includes these failures. Missing local
+logs are reported explicitly without failing the monitor. Remote-only task logging
+would require adapting this reader. Successful monitor completion does not turn a
+failed processing run into a successful one.

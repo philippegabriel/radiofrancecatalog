@@ -148,3 +148,7 @@ Triton gRPC client, not PyTorch or SentenceTransformers. See
 [client setup and published CPU service](embedding-client.md) for a standalone
 smoke test. Both description and transcript embedding use this client inside Airflow.
 Inference runs in the separately deployed published Triton service.
+
+Airflow also installs the standalone `tokenizers` library. It reads the pinned
+local tokenizer to bound oversized singleton embedding requests; no model weights
+are loaded in Airflow. Compose mounts the Hugging Face cache read-only.

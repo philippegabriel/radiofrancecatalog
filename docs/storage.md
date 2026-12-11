@@ -21,19 +21,34 @@ The PostgreSQL Docker volume persists the database; follow the
 
 Trigger `radiofrance_pipeline` and choose registered shows, all enabled shows,
 or provide new Radio France show URLs. The parent records the resolved show
-selection in the application database before running each show in sequence.
+selection in the application database before preparing each show in sequence.
+All preparations finish before embedding begins; embedding also processes shows
+serially against the existing manually managed Triton service.
 
 ## DAG hierarchy
 
 ```text
 radiofrance_pipeline
   select_shows
-  process_shows → process_episodes (one per show)
+  prepare_shows → prepare_episodes (one per show, serial)
     radiofrance_download → radiofrance_transcript → radiofrance_chunk
-    → radiofrance_description_embedding → radiofrance_transcript_embedding
+  select_embedding_shows (wait for every preparation; retain successful shows)
+  embed_shows → embed_episodes (one per prepared show, serial)
+    radiofrance_description_embedding → radiofrance_transcript_embedding
   catalogue
   monitor_run
 ```
+
+The phase boundary passes only the same database run ID and selected show.
+PostgreSQL remains the handover; no intermediate manifests are introduced.
+A preparation failure excludes that show from embedding, while other prepared
+shows can finish. Any preparation or embedding failure prevents catalogue
+generation and leaves the parent failed. Monitoring continues until both phases
+finish, even when catalogue generation is already blocked.
+
+Existing installations must enable `prepare_episodes` and `embed_episodes`.
+The old `process_episodes` coordinator is retired; historical runs remain in the
+Airflow metadata database. Let an existing run finish before updating the DAGs.
 
 ## Unified pipeline progress
 

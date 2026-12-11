@@ -51,10 +51,11 @@ through sudo for this step.
 The embedding model settings are in
 [`src/radiofrance/config/embedding.json`](../src/radiofrance/config/embedding.json).
 Optionally set `RF_EMBEDDING_CONFIG` in `.env` to another absolute host file path.
-Set `RF_CHUNK_MAX_TOKENS` to change the default 384-token chunk ceiling, including
+Set `RF_CHUNK_MAX_TOKENS` to change the default 512-token chunk ceiling, including
 the document prefix and special tokens. New runs record this setting and the
 pinned tokenizer as a new strategy; existing chunks are retained under their
-original strategy. The chunk container reads the tokenizer from the host
+original strategy and reused with their compatible vectors. The new ceiling
+applies only to episodes without chunks, not to completed episodes. The chunk container reads the tokenizer from the host
 `RF_HF_HUB_CACHE` through a read-only mount. See
 [token-bounded chunking](../jobs/chunking/README.md) for failure and rebuild details.
 Compose mounts it read-only into Airflow; each new pipeline run records its
@@ -212,15 +213,21 @@ Do not reset a populated volume merely to upgrade the code.
 
 ## Run the complete pipeline
 
-In the Airflow UI enable `radiofrance_pipeline`, `process_episodes`,
+In the Airflow UI enable `radiofrance_pipeline`, `prepare_episodes`, `embed_episodes`,
 `radiofrance_download`, `radiofrance_transcript`, `radiofrance_chunk`,
 `radiofrance_transcript_embedding` and `radiofrance_description_embedding`.
 Trigger `radiofrance_pipeline` and select shows, all enabled shows, or new
 Radio France show URLs. Optional inclusive date bounds select historical episodes.
 
-Each selected show runs episode download, transcript acquisition, chunking,
-description embedding and transcript embedding, in that order. Completed results and run scope are written to
-PostgreSQL. The parent refreshes `data/catalogue/index.html` after all shows
+The preparation phase runs episode download, transcript acquisition and chunking
+for every selected show, serially. After every preparation finishes, the embedding
+phase processes successful shows serially, with descriptions before transcripts.
+Both phases share the same database run scope and configured Triton endpoint.
+The embedding server is still started and stopped manually.
+
+When upgrading, let active runs finish and enable the two new coordinators;
+`process_episodes` is retired. No application database migration is required.
+Completed results and run scope are written to PostgreSQL. The parent refreshes `data/catalogue/index.html` after all shows
 succeed. Open `monitor_run` → Logs for selected shows, committed counts and
 observed embedding commit throughput. The log also identifies the Triton
 endpoint and request scheduling. Child embedding logs report inference submission

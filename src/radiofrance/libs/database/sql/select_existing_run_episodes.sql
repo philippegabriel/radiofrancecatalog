@@ -15,7 +15,7 @@ WHERE r.id=%s AND s.slug=%s
     OR (t.segment_count=0 AND t.checked_run_id IS NULL)
     OR (t.segment_count > 0 AND NOT EXISTS (
       SELECT 1 FROM embedding_set es JOIN embedding_model em ON em.id=es.model_id
-      WHERE es.episode_id=e.episode_id AND es.strategy_id=r.strategy_id
+      WHERE es.episode_id=e.episode_id
         AND em.configuration @> model.configuration))
     OR (e.description ~ '[^[:space:]]' AND NOT EXISTS (
       SELECT 1 FROM episode_embedding ee JOIN embedding_model em ON em.id=ee.model_id

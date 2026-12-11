@@ -121,7 +121,8 @@ services:
       RF_SHOW: ${RF_SHOW:-mecaniques-du-journalisme}
       RF_EPISODE_SELECTION: ${RF_EPISODE_SELECTION:-}
       RF_EMBEDDING_CONFIG: /opt/radiofrance/embedding.json
-      RF_CHUNK_MAX_TOKENS: ${RF_CHUNK_MAX_TOKENS:-384}
+      HF_HUB_CACHE: /opt/radiofrance/tokenizer-cache
+      RF_CHUNK_MAX_TOKENS: ${RF_CHUNK_MAX_TOKENS:-512}
       RF_HF_HUB_CACHE: ${RF_HF_HUB_CACHE:-${HOME}/.cache/huggingface/hub}
       RF_EMBEDDING_ENDPOINT: ${RF_EMBEDDING_ENDPOINT:-embeddingserver:8001}
       RF_EMBEDDING_CONCURRENCY: ${RF_EMBEDDING_CONCURRENCY:-8}
@@ -144,6 +145,12 @@ services:
       - type: bind
         source: ${RF_EMBEDDING_CONFIG:-./src/radiofrance/config/embedding.json}
         target: /opt/radiofrance/embedding.json
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${RF_HF_HUB_CACHE:-${HOME}/.cache/huggingface/hub}
+        target: /opt/radiofrance/tokenizer-cache
         read_only: true
         bind:
           create_host_path: false

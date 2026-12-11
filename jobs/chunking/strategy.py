@@ -6,14 +6,13 @@ from radiofrance.libs.radiofrance.embedding_config import EmbeddingIdentity
 
 TARGET_SIZE = 1000
 MIN_SIZE = 300
-MAX_TOKENS = 384
+MAX_TOKENS = 512
 
 
 class TokenChunkStrategy(TypedDict):
     name: str
     version: int
-    target_size: int
-    min_size: int
+    oversized_segment: str
     max_tokens: int
     tokenizer_model_id: str
     tokenizer_revision: str
@@ -25,16 +24,15 @@ def token_chunk_strategy(identity: EmbeddingIdentity, max_tokens: int = MAX_TOKE
     """Freeze the exact tokenizer, input format and chunk ceiling for a new run."""
     if type(max_tokens) is not int or not 1 <= max_tokens <= identity['max_tokens']:
         raise ValueError('Chunk token ceiling must be positive and within the embedding model limit')
-    return {'name': 'segment-tokens', 'version': 1, 'target_size': TARGET_SIZE,
-            'min_size': MIN_SIZE, 'max_tokens': max_tokens,
+    return {'name': 'segment-tokens', 'version': 2, 'oversized_segment': 'truncate-word-boundary', 'max_tokens': max_tokens,
             'tokenizer_model_id': identity['model_id'], 'tokenizer_revision': identity['revision'],
             'document_prefix': identity['document_prefix'], 'special_tokens': True}
 
 
 def validate_token_strategy(configuration: dict[str, object]) -> TokenChunkStrategy:
     """Reject unsupported strategies; workers use frozen settings, never current env defaults."""
-    if (configuration.get('name') != 'segment-tokens' or configuration.get('version') != 1
-            or configuration.get('target_size') != TARGET_SIZE or configuration.get('min_size') != MIN_SIZE
+    if (configuration.get('name') != 'segment-tokens' or configuration.get('version') != 2
+            or configuration.get('oversized_segment') != 'truncate-word-boundary'
             or configuration.get('special_tokens') is not True
             or type(configuration.get('max_tokens')) is not int
             or cast(int, configuration.get('max_tokens', 0)) < 1

@@ -51,20 +51,20 @@ class ProcessingAccessTests(unittest.TestCase):
     def test_pagination_atomic_publication_and_retry(self) -> None:
         chunk: ChunkRecord = {'start_seq': 0, 'end_seq': 0, 'start_time': 0, 'end_time': 1}
         first, second, outside = self.episodes
-        self.assertEqual(find_episodes_needing_chunks(self.connection, self.run_id, self.strategy, self.show, limit=1), [first])
-        self.assertEqual(find_episodes_needing_chunks(self.connection, self.run_id, self.strategy, self.show,
+        self.assertEqual(find_episodes_needing_chunks(self.connection, self.run_id, self.show, limit=1), [first])
+        self.assertEqual(find_episodes_needing_chunks(self.connection, self.run_id, self.show,
                                                       after_episode_id=first, limit=1), [second])
         self.connection.rollback()
         with self.assertRaises(psycopg2.IntegrityError):
             insert_chunk_set(self.connection, self.run_id, first, self.strategy,
                            [chunk, {**chunk, 'end_seq': 99}])
-        self.assertEqual(find_episodes_needing_chunks(self.connection, self.run_id, self.strategy, self.show), [first, second])
+        self.assertEqual(find_episodes_needing_chunks(self.connection, self.run_id, self.show), [first, second])
         self.connection.rollback()
         self.assertTrue(insert_chunk_set(self.connection, self.run_id, first, self.strategy, [chunk]))
         self.assertFalse(insert_chunk_set(self.connection, self.run_id, first, self.strategy, [chunk]))
         with self.assertRaises(ValueError):
             insert_chunk_set(self.connection, self.run_id, outside, self.strategy, [chunk])
-        self.assertEqual(find_episodes_needing_chunks(self.connection, self.run_id, self.strategy, self.show), [second])
+        self.assertEqual(find_episodes_needing_chunks(self.connection, self.run_id, self.show), [second])
         with self.assertRaises(ValueError):
             insert_chunk_set(self.connection, self.run_id, second, self.strategy, [chunk])
         self.connection.rollback()

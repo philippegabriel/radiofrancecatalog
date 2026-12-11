@@ -248,4 +248,5 @@ triggering the pipeline, then keeps service and task logs in its diagnostics.
 
 The [CPU validation report](embedding-client-validation.md) records the real
 pipeline run, server-loss recovery and successful cached rerun with Triton offline.
-Remote P50 GPU validation is pending availability of that machine.
+The same report records successful remote P50 Quadro GPU validation and a cached
+rerun with the GPU server stopped.

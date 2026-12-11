@@ -21,6 +21,14 @@ DO $$ BEGIN
      OR (SELECT count(*) FROM transcript_segment s WHERE s.episode_id=i.id) <> e.segment_count
      OR NOT EXISTS (SELECT 1 FROM chunk_embedding c WHERE c.episode_id=i.id)
  ) THEN RAISE EXCEPTION 'Missing/changed selected episode or transcript, or episode without embeddings'; END IF;
+ IF EXISTS (
+  SELECT 1 FROM expected_run er JOIN runs r ON r.id=er.id
+  JOIN run_episodes re ON re.run_id=r.id
+  JOIN transcript_segment ts ON ts.episode_id=re.episode_id
+  LEFT JOIN transcript_segment_token_count tc
+    ON tc.episode_id=ts.episode_id AND tc.seq=ts.seq AND tc.model_id=r.model_id
+  WHERE tc.token_count IS NULL
+ ) THEN RAISE EXCEPTION 'Missing segment token counts for the run model'; END IF;
  IF (SELECT count(*) FROM chunk_embedding) <> (SELECT count(*) FROM semantic_chunk)
     OR EXISTS (SELECT 1 FROM chunk_embedding WHERE vector_dims(embedding) <> 256 OR abs(vector_norm(embedding)-1)>0.0001)
     OR EXISTS (SELECT 1 FROM chunk_set WHERE chunk_count <= 0) THEN

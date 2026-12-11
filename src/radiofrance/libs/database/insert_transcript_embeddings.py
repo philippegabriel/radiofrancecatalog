@@ -1,6 +1,7 @@
 """Embedding compatibility registration and episode-atomic vector publication."""
 
 from importlib.resources import files
+from typing import TypedDict
 import json
 import math
 from radiofrance.libs.radiofrance.embedding_config import (
@@ -10,7 +11,16 @@ from psycopg2.extensions import STATUS_READY, connection as Connection
 
 
 def _sql(name: str) -> str:
+    """Read a named, parameterized database operation."""
     return files('radiofrance.libs.database').joinpath('sql', f'{name}.sql').read_text(encoding='utf-8')
+
+
+class PendingChunkSet(TypedDict):
+    """An episode and the original strategy whose chunks need vectors."""
+
+    episode_id: int
+    strategy_id: int
+    configuration: dict[str, object]
 
 
 def read_run_model(connection: Connection, run_id: int, show: str) -> tuple[int, int, EmbeddingIdentity]:
@@ -37,21 +47,26 @@ def register_run_model(connection: Connection, run_id: int, identity: EmbeddingI
         return model_id, int(row[0])
 
 
-def find_episodes_needing_embeddings(connection: Connection, run_id: int, show: str, strategy: int,
-                                      identity: EmbeddingIdentity, *, after_episode_id: int = 0,
-                                      limit: int = 100) -> list[int]:
-    """Return a bounded page missing embeddings from any compatible legacy model."""
+def find_episodes_needing_embeddings(connection: Connection, run_id: int, show: str,
+                                      *, after_episode_id: int = 0,
+                                      limit: int = 100) -> list[PendingChunkSet]:
+    """Return missing vectors for each episode’s existing chunk set.
+
+    Each episode has exactly one chunk set. Return its actual strategy and
+    configuration so generation never relabels chunk references.
+    """
     if after_episode_id < 0 or limit < 1:
         raise ValueError('limit must be positive and after_episode_id nonnegative')
     with connection.cursor() as cursor:
         cursor.execute(_sql('find_episodes_needing_transcript_embeddings'),
-                       (strategy, run_id, show, after_episode_id, json.dumps(identity), limit))
-        return [int(row[0]) for row in cursor.fetchall()]
+                       (run_id, show, after_episode_id, limit))
+        return [{'episode_id': int(row[0]), 'strategy_id': int(row[1]),
+                 'configuration': dict(row[2])} for row in cursor.fetchall()]
 
 
 def select_embedding_texts(connection: Connection, run_id: int, show: str, episode_id: int,
                            strategy: int) -> list[str]:
-    """Read and reconstruct the full selected chunk set in order."""
+    """Reconstruct ordered chunk texts from complete original transcript segments."""
     with connection.cursor() as cursor:
         cursor.execute(_sql('select_transcript_embedding_chunks'), (strategy, run_id, episode_id, show))
         rows = cursor.fetchall()
@@ -81,6 +96,14 @@ def select_embedding_texts(connection: Connection, run_id: int, show: str, episo
     if index != len(rows):
         raise ValueError('Chunk count is inconsistent')
     return result
+
+
+def select_embedding_chunk_bounds(connection: Connection, episode_id: int,
+                                  strategy: int) -> list[tuple[int, int, int]]:
+    """Read ordered original segment bounds when validating an oversized chunk."""
+    with connection.cursor() as cursor:
+        cursor.execute(_sql('select_embedding_chunk_bounds'), (episode_id, strategy))
+        return [(int(row[0]), int(row[1]), int(row[2])) for row in cursor.fetchall()]
 
 
 def insert_embedding_set(connection: Connection, run_id: int, show: str, episode_id: int, strategy: int,

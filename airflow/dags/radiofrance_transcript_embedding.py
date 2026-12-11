@@ -16,7 +16,9 @@ with DAG(
 The parent pipeline supplies a database run ID and show. An Airflow Python task
 uses the frozen vector compatibility identity, finds selected chunk sets lacking
 compatible embeddings, and commits complete per-episode vector sets to PostgreSQL.
-Existing vectors under compatible legacy model registrations are reused.
+Existing compatible vectors are reused across chunking strategies, together with
+their original chunk boundaries. Missing vectors use an existing chunk set; a new
+run strategy never forces completed episodes to be rechunked or re-embedded.
 The run's model identity is frozen by the parent on creation. This stage reads
 that identity rather than selecting or registering the run model. Description
 embedding completes first, and its results remain usable if this stage fails.
@@ -26,8 +28,10 @@ Start the published Triton CPU service using the embedding Compose profile and
 rebuild/recreate Airflow. See docs/embedding-client.md. Configure the application
 database and RF_EMBEDDING_ENDPOINT (default embeddingserver:8001), concurrency and
 request batch size in Compose. Trigger radiofrance_pipeline; this DAG and its
-parent must be enabled. Airflow loads no model or host model-cache files. The
-server validates against the frozen run identity before any inference.
+parent must be enabled. Airflow reads only the pinned tokenizer from the
+read-only host cache to bound oversized singleton inputs; it loads no model weights.
+Truncation emits a log warning and never changes the original transcript or adds
+a database record. The server validates against the frozen run identity before any inference.
 
 ## Recovery
 No automatic retries are configured. Each complete episode is committed in one
@@ -60,7 +64,8 @@ and an interrupted episode is regenerated.
 
         Read the database run ID and show from parent parameters, and database and
         transport settings from the environment. Select missing compatible sets,
-        format chunk texts with the frozen run prefix, and infer asynchronously.
+        bound oversized singleton inputs with the cached tokenizer, log any truncation,
+        format texts with the frozen run prefix, and infer asynchronously.
         Write each complete episode in one PostgreSQL transaction; return no XCom.
         Errors fail without retries; completed episodes remain reusable on restart.
         """

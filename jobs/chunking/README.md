@@ -2,32 +2,43 @@
 
 The `radiofrance_chunk` DAG invokes `python -m chunking.database_job` in the
 chunking container with a database run ID and show. It reads selected transcripts
-from PostgreSQL and commits each episode's complete chunk set atomically.
+from PostgreSQL and commits each episode's complete chunk set atomically, together
+with standalone token counts for every original segment in
+`transcript_segment_token_count`. Counts use the run's frozen model configuration,
+include the document prefix and special tokens, and measure full stripped text
+even for oversized or blank segments. Existing complete sets are reused without
+backfilling historical counts.
 
 ## Token-bounded whole-segment chunks
 
-The new `segment-tokens` version 1 strategy retains the 1,000-character target
-and 300-character small-tail threshold, with a hard ceiling of **384 tokens**.
-Before adding a segment, the chunker tokenizes the entire candidate text,
-including the embedding model's document prefix and special tokens. If it would
-exceed the ceiling, a new chunk starts. A small final chunk is merged only when
-the combined input fits. Original segment indices, speakers and timestamps are
-preserved; segments are never split and inputs are never silently truncated.
+The `segment-tokens` version 2 strategy uses a **512-token** ceiling without
+character thresholds or small-tail merging. Before adding a segment, the chunker
+tokenizes the entire candidate text, including the embedding model's document
+prefix and special tokens. If it would exceed the ceiling, a new chunk starts.
+Original segment indices, speakers and timestamps are preserved. Segments are
+never split or reordered, and chunks never cross transcript boundaries.
 
-A single segment exceeding the ceiling fails with the episode ID, original
-zero-based segment index and actual token count. No chunks or completion record
-are committed for that episode. Previously completed episodes remain committed.
-Start a new pipeline run after resolving a failure; automatic retries are disabled.
+An oversized segment becomes a singleton chunk referencing its full original
+segment. At embedding time only, its input text is truncated to a fitting prefix,
+preferably at a word boundary. A word exceeding the entire budget falls back to
+a Unicode character boundary. The embedding task logs a warning with episode,
+segment and original/retained token counts. No truncation record or derived text
+is stored; original transcript text and passage retrieval remain unchanged.
 
 Set `RF_CHUNK_MAX_TOKENS` in `.env` before creating a new run to change the ceiling.
 It must be positive and no larger than the embedding model's configured limit;
 choose a ceiling supported by the deployed server. The run's strategy records
-the ceiling, character thresholds, tokenizer model and pinned revision, document
-prefix and inclusion of special tokens. Retrying an existing run uses these
-frozen settings. A changed ceiling, revision or prefix creates a separate strategy;
-existing character-based chunk sets and their embeddings are never relabelled.
-**A new strategy requires new chunks and transcript embeddings when a run is
-started for those episodes.** This change does not migrate or process existing data.
+the ceiling, truncation policy, tokenizer model and pinned revision, document
+prefix and inclusion of special tokens. Start a new run for these settings;
+version-1 runs are not supported by the version-2 worker. Existing chunks and
+embeddings are retained under their original strategies and never relabelled.
+A changed strategy is the default for episodes without chunks. Existing complete
+chunk sets and compatible vectors are reused together, preserving their original
+boundaries. The database enforces one chunk set per episode; its strategy records
+how it was created. Changing chunking alone never triggers a rebuild.
+A different embedding model needs new vectors for those existing chunks; the
+new-run token ceiling does not retroactively redefine legacy chunk boundaries.
+This code change does not migrate or process existing data.
 
 ## Dependencies and deployment
 
@@ -37,7 +48,9 @@ The exact `tokenizer.json` must already exist in the Hugging Face cache, normall
 populated when preparing the embedding server. There is no download fallback.
 Compose passes the host cache location (`RF_HF_HUB_CACHE`, defaulting to
 `~/.cache/huggingface/hub`) to Airflow; the chunk task mounts it at `/models`
-read-only. It also requires the usual libpq database credentials and Docker network.
+read-only. Airflow mounts the same cache read-only at
+`/opt/radiofrance/tokenizer-cache` to bound oversized embedding inputs, using only
+the tokenizer and no model weights. It also requires the usual libpq database credentials and Docker network.
 
 After changing this code, rebuild the chunk image and Airflow image and recreate
 Airflow to apply its environment settings:
